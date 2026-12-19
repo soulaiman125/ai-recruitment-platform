@@ -44,7 +44,7 @@ class JobPostingFactory extends Factory
 
             'title' => $title,
 
-            'slug' => Str::slug($title).'-'.fake()->unique()->numberBetween(1000,9999),
+            'slug' => Str::slug($title).'-'.fake()->unique()->numberBetween(1000, 9999),
 
             'description' => fake()->paragraphs(4, true),
 
@@ -70,8 +70,8 @@ class JobPostingFactory extends Factory
                 'Linux',
                 'CI/CD',
                 'Redis',
-                'Tailwind CSS'
-            ], rand(4,8)),
+                'Tailwind CSS',
+            ], rand(4, 8)),
 
             'location' => fake()->randomElement([
                 'Tangier',
@@ -100,13 +100,13 @@ class JobPostingFactory extends Factory
                 'senior',
             ]),
 
-            'salary_min' => fake()->numberBetween(8000,18000),
+            'salary_min' => fake()->numberBetween(8000, 18000),
 
-            'salary_max' => fake()->numberBetween(20000,40000),
+            'salary_max' => fake()->numberBetween(20000, 40000),
 
             'status' => 'published',
 
-            'deadline' => now()->addDays(rand(20,90)),
+            'deadline' => now()->addDays(rand(20, 90)),
         ];
     }
 }

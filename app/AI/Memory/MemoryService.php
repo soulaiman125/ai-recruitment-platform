@@ -7,6 +7,7 @@ use App\Models\CandidateTimeline;
 
 class MemoryService
 {
+    /** @param array<string, mixed> $metadata */
     public function remember(
         int $candidateId,
         string $category,

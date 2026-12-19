@@ -19,7 +19,12 @@ const cards: {
     icon: LucideIcon;
     context: string;
 }[] = [
-    { key: 'recruiters', label: 'Recruiters', icon: Users, context: 'On your team' },
+    {
+        key: 'recruiters',
+        label: 'Recruiters',
+        icon: Users,
+        context: 'On your team',
+    },
     {
         key: 'active_jobs',
         label: 'Active Jobs',

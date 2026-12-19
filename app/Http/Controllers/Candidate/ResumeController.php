@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Candidate;
 
+use App\AI\Memory\MemoryService;
 use App\Http\Controllers\Controller;
 use App\Jobs\AnalyzeResumeJob;
 use App\Models\CandidateProfile;
@@ -16,13 +17,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
-use App\AI\Memory\MemoryService;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ResumeController extends Controller
 {
     public function __construct(
         private readonly MemoryService $memoryService
     ) {}
+
     /**
      * List the resumes owned by the authenticated candidate.
      */
@@ -41,6 +43,18 @@ class ResumeController extends Controller
 
         return Inertia::render('candidate/resumes/index', [
             'resumes' => $resumes,
+        ]);
+    }
+
+    public function download(Resume $resume): StreamedResponse
+    {
+        $this->authorizeResume($resume);
+        $disk = Storage::disk($resume->storageDisk());
+        abort_unless($disk->exists($resume->file_path), 404);
+
+        return $disk->download($resume->file_path, $resume->original_name, [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
@@ -80,52 +94,57 @@ class ResumeController extends Controller
     }
 
     /**
- * Store a newly uploaded resume for the authenticated candidate.
- */
-public function store(Request $request): RedirectResponse
-{
-    $profile = $this->candidateProfile();
+     * Store a newly uploaded resume for the authenticated candidate.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $profile = $this->candidateProfile();
 
-    $data = $request->validate([
-        'file' => ['required', 'file', 'mimes:pdf', 'max:5120'],
-        'title' => ['nullable', 'string', 'max:255'],
-    ]);
+        $data = $request->validate([
+            'file' => ['required', 'file', 'mimes:pdf', 'max:5120'],
+            'title' => ['nullable', 'string', 'max:255'],
+        ]);
 
-    /** @var UploadedFile $file */
-    $file = $request->file('file');
+        /** @var UploadedFile $file */
+        $file = $request->file('file');
 
-    $isFirst = ! $profile->resumes()->exists();
+        $isFirst = ! $profile->resumes()->exists();
 
-    $path = $file->store("resumes/{$profile->id}", 'public');
+        $disk = config('filesystems.default') === 's3' ? 's3' : 'local';
+        if ($disk === 's3' && blank(config('filesystems.disks.s3.bucket'))) {
+            return back()->withErrors(['file' => 'Private storage is not connected yet.']);
+        }
+        $path = $file->store("private-resumes/{$disk}/{$profile->id}", $disk);
+        abort_if($path === false, 500, 'Could not save the resume.');
 
-    $resume = $profile->resumes()->create([
-        'title' => $data['title'] ?? null,
-        'file_path' => $path,
-        'original_name' => $file->getClientOriginalName(),
-        'mime_type' => $file->getClientMimeType(),
-        'file_size' => $file->getSize(),
-        'is_default' => $isFirst,
-    ]);
+        $resume = $profile->resumes()->create([
+            'title' => $data['title'] ?? null,
+            'file_path' => $path,
+            'original_name' => $file->getClientOriginalName(),
+            'mime_type' => $file->getClientMimeType(),
+            'file_size' => $file->getSize(),
+            'is_default' => $isFirst,
+        ]);
 
-    $this->memoryService->remember(
-        candidateId: Auth::id(),
-        category: 'RESUME',
-        title: 'Resume Uploaded',
-        content: 'Uploaded resume: '.$resume->original_name,
-        importance: 8,
-        metadata: [
-            'resume_id' => $resume->id,
-            'default' => $resume->is_default,
-        ],
-    );
+        $this->memoryService->remember(
+            candidateId: $profile->user_id,
+            category: 'RESUME',
+            title: 'Resume Uploaded',
+            content: 'Uploaded resume: '.$resume->original_name,
+            importance: 8,
+            metadata: [
+                'resume_id' => $resume->id,
+                'default' => $resume->is_default,
+            ],
+        );
 
-    Inertia::flash('toast', [
-        'type' => 'success',
-        'message' => __('Resume uploaded.'),
-    ]);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Resume uploaded.'),
+        ]);
 
-    return back();
-}
+        return back();
+    }
 
     /**
      * Promote the given resume to the candidate's default one.
@@ -171,7 +190,7 @@ public function store(Request $request): RedirectResponse
             }
         });
 
-        Storage::disk('public')->delete($resume->file_path);
+        Storage::disk($resume->storageDisk())->delete($resume->file_path);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Resume deleted.')]);
 

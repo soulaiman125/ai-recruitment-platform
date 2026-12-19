@@ -4,13 +4,17 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Http\Middleware\RequireAccountMail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
 
@@ -21,7 +25,15 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Avoid disclosing whether an address exists or recently requested a link.
+        foreach ([
+            SuccessfulPasswordResetLinkRequestResponse::class,
+            FailedPasswordResetLinkRequestResponse::class,
+        ] as $contract) {
+            $this->app->bind($contract, fn () => new \Laravel\Fortify\Http\Responses\SuccessfulPasswordResetLinkRequestResponse(
+                'If an account exists, a password reset link will be sent.'
+            ));
+        }
     }
 
     /**
@@ -32,6 +44,19 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
+        $this->app->booted(function (): void {
+            if ($this->app->routesAreCached()) {
+                return;
+            }
+            foreach (Route::getRoutes() as $route) {
+                if ($route->named('register.store', 'password.email', 'password.update')) {
+                    $route->middleware('throttle:account');
+                }
+                if ($route->named('register.store', 'password.email', 'verification.send')) {
+                    $route->middleware(RequireAccountMail::class);
+                }
+            }
+        });
     }
 
     /**
@@ -81,6 +106,9 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function configureRateLimiting(): void
     {
+        RateLimiter::for('account', fn (Request $request) => Limit::perMinute(5)
+            ->by($request->route()->getName().'|'.$request->ip()));
+
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
         });

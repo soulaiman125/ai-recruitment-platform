@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Events\ResumeAnalysisCompleted;
 use App\Models\JobPosting;
 use App\Models\Resume;
 use App\Models\ResumeAnalysis;
@@ -53,7 +54,7 @@ class ResumeAnalysisService
                 'analyzed_at' => now(),
             ]);
 
-            event(new \App\Events\ResumeAnalysisCompleted(
+            event(new ResumeAnalysisCompleted(
                 $resume,
                 $analysis->fresh(),
             ));
@@ -114,6 +115,7 @@ class ResumeAnalysisService
             return null;
         }
     }
+
     /**
      * Explain a job match from persisted analysis data without another paid
      * model call. The application queue still owns the authoritative AI score.
@@ -157,7 +159,6 @@ class ResumeAnalysisService
     /**
      * Compute match details for multiple job postings at once against a single resume.
      *
-     * @param  Resume  $resume
      * @param  iterable<JobPosting>  $jobs
      * @return array<int, array{score:int,matched_skills:list<string>,missing_skills:list<string>,extra_skills:list<string>,explanation:string}|null>
      */
@@ -177,6 +178,7 @@ class ResumeAnalysisService
 
             if ($jobSkills === []) {
                 $results[$job->id] = null;
+
                 continue;
             }
 
@@ -203,14 +205,15 @@ class ResumeAnalysisService
     }
 
     /** @param mixed $skills @return list<string> */
+    /** @return list<string> */
     private function normalizedSkills(mixed $skills): array
     {
         if (! is_array($skills)) {
             return [];
         }
 
-        return collect($skills)->filter(fn ($skill) => is_string($skill))->map(fn (string $skill): string => trim(mb_strtolower($skill)))
-            ->filter()->unique()->values()->all();
+        return array_values(collect($skills)->filter(fn ($skill) => is_string($skill))->map(fn (string $skill): string => trim(mb_strtolower($skill)))
+            ->filter()->unique()->all());
     }
 
     /**
@@ -228,14 +231,18 @@ class ResumeAnalysisService
             return $cached;
         }
 
-        $disk = Storage::disk('public');
+        $disk = Storage::disk($resume->storageDisk());
 
         if (! $disk->exists($resume->file_path)) {
             throw new ResumeAnalysisException(__('The file for this resume is missing.'));
         }
 
         try {
-            $text = $this->parser->parseFile($disk->path($resume->file_path))->getText();
+            $contents = $disk->get($resume->file_path);
+            if ($contents === null) {
+                throw new \RuntimeException('Resume read failed.');
+            }
+            $text = $this->parser->parseContent($contents)->getText();
         } catch (Throwable $e) {
             throw new ResumeAnalysisException(
                 __('We could not read this PDF. Try re-exporting it and uploading it again.'),

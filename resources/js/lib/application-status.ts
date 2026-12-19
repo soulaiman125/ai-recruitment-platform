@@ -26,6 +26,5 @@ export const applicationStatusClasses: Record<ApplicationStatus, string> = {
     interview: 'border-primary/20 bg-primary/10 text-primary',
     accepted:
         'border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-    rejected:
-        'border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400',
+    rejected: 'border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400',
 };

@@ -1,0 +1,38 @@
+services:
+  - type: web
+    name: recruitai-preview
+    runtime: docker
+    plan: free
+    region: frankfurt
+    autoDeployTrigger: "off"
+    healthCheckPath: /up
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_SECRET
+        generateValue: true
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: warning
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: recruitai-preview-db
+          property: connectionString
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: MAIL_MAILER
+        value: brevo
+      - key: FILESYSTEM_DISK
+        value: s3
+databases:
+  - name: recruitai-preview-db
+    plan: free
+    region: frankfurt
+    ipAllowList: []

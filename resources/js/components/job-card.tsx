@@ -67,12 +67,12 @@ export default function JobCard({
                                             <Badge
                                                 className={
                                                     match.score >= 80
-                                                        ? 'bg-green-600 hover:bg-green-700 text-white cursor-help'
+                                                        ? 'cursor-help bg-green-600 text-white hover:bg-green-700'
                                                         : match.score >= 50
-                                                          ? 'bg-yellow-500 hover:bg-yellow-600 text-black cursor-help'
+                                                          ? 'cursor-help bg-yellow-500 text-black hover:bg-yellow-600'
                                                           : match.score >= 20
-                                                            ? 'bg-orange-500 hover:bg-orange-600 text-white cursor-help'
-                                                            : 'bg-red-600 hover:bg-red-700 text-white cursor-help'
+                                                            ? 'cursor-help bg-orange-500 text-white hover:bg-orange-600'
+                                                            : 'cursor-help bg-red-600 text-white hover:bg-red-700'
                                                 }
                                             >
                                                 {Math.round(match.score)}% Match
@@ -121,18 +121,20 @@ export default function JobCard({
 
                                     {match.matched_skills.length > 0 ? (
                                         <div className="mt-1 flex flex-wrap gap-2">
-                                            {match.matched_skills.map((skill) => (
-                                                <Badge
-                                                    key={skill}
-                                                    className="bg-green-100 text-green-700"
-                                                >
-                                                    {skill}
-                                                </Badge>
-                                            ))}
+                                            {match.matched_skills.map(
+                                                (skill) => (
+                                                    <Badge
+                                                        key={skill}
+                                                        className="bg-green-100 text-green-700"
+                                                    >
+                                                        {skill}
+                                                    </Badge>
+                                                ),
+                                            )}
                                         </div>
                                     ) : (
                                         <div className="mt-1 rounded-md border border-dashed p-2">
-                                            <p className="text-xs italic text-muted-foreground">
+                                            <p className="text-xs text-muted-foreground italic">
                                                 No matching skills found.
                                             </p>
                                         </div>
@@ -159,12 +161,16 @@ export default function JobCard({
                                                     </Badge>
                                                 ))}
 
-                                            {match.missing_skills.length > 5 && (
+                                            {match.missing_skills.length >
+                                                5 && (
                                                 <Badge
                                                     variant="outline"
                                                     className="border-muted-foreground text-muted-foreground"
                                                 >
-                                                    +{match.missing_skills.length - 5} more
+                                                    +
+                                                    {match.missing_skills
+                                                        .length - 5}{' '}
+                                                    more
                                                 </Badge>
                                             )}
                                         </div>

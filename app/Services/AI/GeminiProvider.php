@@ -47,7 +47,7 @@ class GeminiProvider extends AbstractAiProvider
 
         try {
             $response = Http::baseUrl(self::BASE_URL)
-                ->withQueryParameters(['key' => $key])
+                ->withHeaders(['x-goog-api-key' => $key])
                 ->timeout(self::TIMEOUT_SECONDS)
                 // Only a transport error or a 5xx is worth retrying; a bad key
                 // fails the same way a second later. `throw: false` keeps a

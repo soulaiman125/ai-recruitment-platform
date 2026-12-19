@@ -116,7 +116,7 @@ class ApplicationController extends Controller
 
         abort_if($resume === null, 404);
 
-        $disk = Storage::disk('public');
+        $disk = Storage::disk($resume->storageDisk());
 
         abort_unless($disk->exists($resume->file_path), 404);
 

@@ -102,21 +102,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
         Route::get('resumes', [ResumeController::class, 'index'])->name('resumes.index');
         Route::post('resumes', [ResumeController::class, 'store'])->middleware('throttle:uploads')->name('resumes.store');
+        Route::get('resumes/{resume}/download', [ResumeController::class, 'download'])->name('resumes.download');
         Route::post('resumes/{resume}/analyze', [ResumeController::class, 'analyze'])->middleware('throttle:ai-analysis')->name('resumes.analyze');
         Route::patch('resumes/{resume}/default', [ResumeController::class, 'setDefault'])->name('resumes.setDefault');
         Route::delete('resumes/{resume}', [ResumeController::class, 'destroy'])->name('resumes.destroy');
 
-        // AI Coach (Sprint 1: page bghir logic, POST /ask ghadi tzad f Sprint 2)
         Route::get('ai-coach', [AiCoachController::class, 'index'])->name('ai-coach.index');
-        Route::post('ai-coach/ask', [AiCoachController::class, 'ask'])->name('ai-coach.ask');
+        Route::post('ai-coach/ask', [AiCoachController::class, 'ask'])->middleware('throttle:15,1')->name('ai-coach.ask');
         Route::get('ai-coach/conversations', [AiCoachController::class, 'conversations'])
-    ->name('ai-coach.conversations');
+            ->name('ai-coach.conversations');
 
         Route::get('ai-coach/conversations/{conversation}', [AiCoachController::class, 'showConversation'])
-            ->name('ai-coach.conversations.show');
+            ->whereNumber('conversation')->name('ai-coach.conversations.show');
 
         Route::post('ai-coach/conversations', [AiCoachController::class, 'createConversation'])
-            ->name('ai-coach.conversations.create');
+            ->middleware('throttle:15,1')->name('ai-coach.conversations.create');
     });
 });
 

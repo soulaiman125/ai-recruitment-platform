@@ -48,37 +48,38 @@ export default function Terms() {
                     <Section title="1. Acceptance of terms">
                         <p>
                             By creating an account or otherwise using AI
-                            Recruitment Platform (the &ldquo;Service&rdquo;), you
-                            agree to these Terms of Service. If you do not agree,
-                            please do not use the Service. If you use the Service
-                            on behalf of an organization, you represent that you
-                            are authorized to accept these terms for that
-                            organization.
+                            Recruitment Platform (the &ldquo;Service&rdquo;),
+                            you agree to these Terms of Service. If you do not
+                            agree, please do not use the Service. If you use the
+                            Service on behalf of an organization, you represent
+                            that you are authorized to accept these terms for
+                            that organization.
                         </p>
                     </Section>
 
                     <Section title="2. Description of the service">
                         <p>
-                            AI Recruitment Platform is an AI-assisted recruitment
-                            platform that connects candidates and recruiters. The
-                            Service helps candidates present their experience and
-                            apply to roles, and helps recruiters publish job
-                            postings and review applications with the aid of
-                            automated analysis. Features may change over time as
-                            we improve the product.
+                            AI Recruitment Platform is an AI-assisted
+                            recruitment platform that connects candidates and
+                            recruiters. The Service helps candidates present
+                            their experience and apply to roles, and helps
+                            recruiters publish job postings and review
+                            applications with the aid of automated analysis.
+                            Features may change over time as we improve the
+                            product.
                         </p>
                     </Section>
 
                     <Section title="3. Accounts and roles">
                         <p>
                             You may use the Service as a candidate, a recruiter,
-                            or a company owner, and the features available to you
-                            depend on your role. You are responsible for keeping
-                            your login credentials secure and for all activity
-                            that happens under your account. Please provide
-                            accurate information and keep it up to date, and let
-                            us know promptly if you believe your account has been
-                            compromised.
+                            or a company owner, and the features available to
+                            you depend on your role. You are responsible for
+                            keeping your login credentials secure and for all
+                            activity that happens under your account. Please
+                            provide accurate information and keep it up to date,
+                            and let us know promptly if you believe your account
+                            has been compromised.
                         </p>
                     </Section>
 
@@ -150,23 +151,24 @@ export default function Terms() {
                     <Section title="8. Limitation of liability">
                         <p>
                             To the maximum extent permitted by law, the Service
-                            is provided &ldquo;as is&rdquo; without warranties of
-                            any kind. We are not liable for indirect, incidental,
-                            or consequential damages, or for hiring outcomes,
-                            lost opportunities, or decisions made based on
-                            automated analysis. Nothing in these terms limits
-                            liability that cannot be limited under applicable
-                            law.
+                            is provided &ldquo;as is&rdquo; without warranties
+                            of any kind. We are not liable for indirect,
+                            incidental, or consequential damages, or for hiring
+                            outcomes, lost opportunities, or decisions made
+                            based on automated analysis. Nothing in these terms
+                            limits liability that cannot be limited under
+                            applicable law.
                         </p>
                     </Section>
 
                     <Section title="9. Changes to these terms">
                         <p>
                             We may update these terms from time to time. When we
-                            make material changes, we will update the &ldquo;Last
-                            updated&rdquo; date and, where appropriate, notify
-                            you. Continued use of the Service after changes take
-                            effect means you accept the updated terms.
+                            make material changes, we will update the
+                            &ldquo;Last updated&rdquo; date and, where
+                            appropriate, notify you. Continued use of the
+                            Service after changes take effect means you accept
+                            the updated terms.
                         </p>
                     </Section>
 

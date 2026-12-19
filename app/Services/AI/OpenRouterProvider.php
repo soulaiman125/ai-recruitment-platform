@@ -18,16 +18,16 @@ class OpenRouterProvider extends AbstractAiProvider
         return 'openrouter';
     }
 
-    protected function complete(string $prompt): string
+    protected function complete(string $prompt, bool $expectJson): string
     {
         $key = config('services.openrouter.key');
         $model = config('services.openrouter.model');
 
-        if (!is_string($key) || $key === '') {
+        if (! is_string($key) || $key === '') {
             throw new AiProviderException('OPENROUTER_API_KEY is not set.');
         }
 
-        if (!is_string($model) || $model === '') {
+        if (! is_string($model) || $model === '') {
             throw new AiProviderException('No OpenRouter model configured.');
         }
 
@@ -38,8 +38,7 @@ class OpenRouterProvider extends AbstractAiProvider
                 ->retry(
                     3,
                     1000,
-                    fn(Throwable $e) =>
-                        $e instanceof ConnectionException ||
+                    fn (Throwable $e) => $e instanceof ConnectionException ||
                         ($e instanceof RequestException && $e->response->serverError()),
                     throw: false
                 )
@@ -55,7 +54,8 @@ class OpenRouterProvider extends AbstractAiProvider
                             'content' => $prompt,
                         ],
                     ],
-                    'temperature' => 0.2,
+                    'temperature' => $expectJson ? 0.2 : 0.7,
+                    ...($expectJson ? ['response_format' => ['type' => 'json_object']] : []),
                 ]);
         } catch (ConnectionException $e) {
             throw new AiProviderException(
@@ -72,7 +72,7 @@ class OpenRouterProvider extends AbstractAiProvider
 
         $text = $response->json('choices.0.message.content');
 
-        if (!is_string($text) || trim($text) === '') {
+        if (! is_string($text) || trim($text) === '') {
             throw new AiProviderException('OpenRouter returned an empty completion.');
         }
 

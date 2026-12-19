@@ -6,6 +6,7 @@ use App\Mail\Transport\BrevoTransport;
 use App\Services\AI\AiProvider;
 use App\Services\AI\GeminiProvider;
 use App\Services\AI\OpenAiProvider;
+use App\Services\AI\OpenRouterProvider;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -17,7 +18,6 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use InvalidArgumentException;
-use App\Services\AI\OpenRouterProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -46,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
 
         if (app()->isProduction()) {
             URL::forceScheme('https');
+            URL::useOrigin(config('app.url'));
         }
 
         $this->configureDefaults();
@@ -84,7 +85,7 @@ class AppServiceProvider extends ServiceProvider
                 'openrouter' => new OpenRouterProvider,
                 default => throw new InvalidArgumentException(
                     sprintf(
-                        'Unsupported AI_PROVIDER [%s]. Expected "gemini" or "openai".',
+                        'Unsupported AI_PROVIDER [%s]. Expected "gemini", "openrouter" or "openai".',
                         is_string($provider) ? $provider : gettype($provider)
                     )
                 ),

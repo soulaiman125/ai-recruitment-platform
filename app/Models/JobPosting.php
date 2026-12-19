@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Database\Factories\JobPostingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JobPosting extends Model
 {
+    /** @use HasFactory<JobPostingFactory> */
     use HasFactory;
 
     public const EMPLOYMENT_TYPES = ['full-time', 'part-time', 'contract', 'internship'];
@@ -57,16 +59,19 @@ class JobPosting extends Model
         ];
     }
 
+    /** @return BelongsTo<Company, $this> */
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
     }
 
+    /** @return BelongsTo<RecruiterProfile, $this> */
     public function recruiter(): BelongsTo
     {
         return $this->belongsTo(RecruiterProfile::class, 'recruiter_profile_id');
     }
 
+    /** @return HasMany<Application, $this> */
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class);

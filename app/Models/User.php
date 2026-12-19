@@ -38,6 +38,7 @@ use Spatie\Permission\Traits\HasRoles;
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
+    /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     protected function casts(): array
@@ -54,21 +55,25 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         $this->notify(new VerifyEmail);
     }
 
+    /** @return HasOne<RecruiterProfile, $this> */
     public function recruiterProfile(): HasOne
     {
         return $this->hasOne(RecruiterProfile::class);
     }
 
+    /** @return HasOne<CandidateProfile, $this> */
     public function candidateProfile(): HasOne
     {
         return $this->hasOne(CandidateProfile::class);
     }
 
+    /** @return HasOne<Company, $this> */
     public function ownedCompany(): HasOne
     {
         return $this->hasOne(Company::class, 'user_id');
     }
 
+    /** @return HasMany<Conversation, $this> */
     public function conversations(): HasMany
     {
         return $this->hasMany(Conversation::class);

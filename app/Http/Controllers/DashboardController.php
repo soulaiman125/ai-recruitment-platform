@@ -15,11 +15,11 @@ class DashboardController extends Controller
         $user = Auth::user();
 
         return match (true) {
-            $user->hasRole('admin')     => redirect()->route('admin.dashboard'),
-            $user->hasRole('company')   => redirect()->route('company.dashboard'),
+            $user->hasRole('admin') => redirect()->route('admin.dashboard'),
+            $user->hasRole('company') => redirect()->route('company.dashboard'),
             $user->hasRole('recruiter') => redirect()->route('recruiter.dashboard'),
             $user->hasRole('candidate') => redirect()->route('candidate.dashboard'),
-            default                     => redirect()->route('home'),
+            default => redirect()->route('home'),
         };
     }
 }

@@ -10,21 +10,21 @@ return new class extends Migration
      * Run the migrations.
      */
     public function up(): void
-{
-    Schema::create('conversation_messages', function (Blueprint $table) {
-        $table->id();
+    {
+        Schema::create('conversation_messages', function (Blueprint $table) {
+            $table->id();
 
-        $table->foreignId('conversation_id')
-            ->constrained()
-            ->cascadeOnDelete();
+            $table->foreignId('conversation_id')
+                ->constrained()
+                ->cascadeOnDelete();
 
-        $table->enum('role', ['user', 'assistant']);
+            $table->enum('role', ['user', 'assistant']);
 
-        $table->longText('content');
+            $table->longText('content');
 
-        $table->timestamps();
-    });
-}
+            $table->timestamps();
+        });
+    }
 
     /**
      * Reverse the migrations.

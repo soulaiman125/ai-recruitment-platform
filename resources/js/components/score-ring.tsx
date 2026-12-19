@@ -1,6 +1,10 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { useCountUp } from '@/hooks/use-count-up';
-import { scoreStrokeClasses, scoreTextClasses, scoreTone } from '@/lib/analysis-status';
+import {
+    scoreStrokeClasses,
+    scoreTextClasses,
+    scoreTone,
+} from '@/lib/analysis-status';
 import { cn } from '@/lib/utils';
 
 /**
@@ -70,9 +74,7 @@ export default function ScoreRing({
                 >
                     {counted}
                 </span>
-                <span className="text-[10px] text-muted-foreground">
-                    / 100
-                </span>
+                <span className="text-[10px] text-muted-foreground">/ 100</span>
             </div>
         </div>
     );

@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('mime_type')->nullable();
             $table->unsignedBigInteger('file_size')->nullable(); // بالبايت
             $table->text('parsed_text')->nullable();      // النص المستخرج من الـ PDF
-            $table->boolean('is_default')->default(false);// الـ CV الرئيسي
+            $table->boolean('is_default')->default(false); // الـ CV الرئيسي
             $table->timestamps();
         });
     }

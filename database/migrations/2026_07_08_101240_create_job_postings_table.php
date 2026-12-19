@@ -20,7 +20,7 @@ return new class extends Migration
             $table->string('location')->nullable();
             $table->string('employment_type')->nullable(); // full-time / part-time / contract
             $table->string('work_mode')->nullable();       // remote / onsite / hybrid
-            $table->string('experience_level')->nullable();// junior / mid / senior
+            $table->string('experience_level')->nullable(); // junior / mid / senior
             $table->decimal('salary_min', 10, 2)->nullable();
             $table->decimal('salary_max', 10, 2)->nullable();
             $table->string('status')->default('draft');    // draft / published / paused / closed

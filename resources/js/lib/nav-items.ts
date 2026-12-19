@@ -15,13 +15,13 @@ import { dashboard } from '@/routes';
 import { index as adminCompanies } from '@/routes/admin/companies';
 import { index as adminJobs } from '@/routes/admin/jobs';
 import { index as adminUsers } from '@/routes/admin/users';
+import { index as candidateAiCoach } from '@/routes/candidate/ai-coach';
 import { index as candidateApplications } from '@/routes/candidate/applications';
 import { index as candidateInterviews } from '@/routes/candidate/interviews';
 import { index as candidateJobs } from '@/routes/candidate/jobs';
 import { edit as candidateProfile } from '@/routes/candidate/profile';
 import { index as candidateResumes } from '@/routes/candidate/resumes';
 import { index as candidateSavedJobs } from '@/routes/candidate/saved-jobs';
-import { index as candidateAiCoach } from '@/routes/candidate/ai-coach';
 import { edit as companyProfile } from '@/routes/company/profile';
 import { index as companyRecruiters } from '@/routes/company/recruiters';
 import { index as recruiterJobs } from '@/routes/recruiter/jobs';
@@ -67,10 +67,10 @@ export const navItemsByRole: Record<string, NavItem[]> = {
         },
         { title: 'Resumes', href: candidateResumes(), icon: FileUp },
         {
-    title: 'AI Career Coach',
-    href: candidateAiCoach(),
-    icon: Bot,
-},
+            title: 'AI Career Coach',
+            href: candidateAiCoach(),
+            icon: Bot,
+        },
     ],
 };
 

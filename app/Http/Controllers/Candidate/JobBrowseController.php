@@ -16,6 +16,7 @@ use Inertia\Response;
 class JobBrowseController extends Controller
 {
     public function __construct(private readonly ResumeAnalysisService $analyses) {}
+
     /**
      * List every published job posting, newest first.
      */
@@ -58,7 +59,7 @@ class JobBrowseController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
-        $profile = $user ? $user->candidateProfile : null;
+        $profile = $user->candidateProfile;
 
         $resume = $profile?->resumes()->with('analysis')
             ->orderByDesc('is_default')
@@ -74,8 +75,8 @@ class JobBrowseController extends Controller
             $job->setAttribute('ai_match', $aiMatches[$job->id] ?? null);
         }
         $jobs = $jobs->sortByDesc(function ($job) {
-        return $job->ai_match['score'] ?? -1;
-            })->values();
+            return $job->ai_match['score'] ?? -1;
+        })->values();
 
         return Inertia::render('candidate/jobs/index', [
             'jobs' => $jobs,

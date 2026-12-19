@@ -23,7 +23,7 @@ return new class extends Migration
                 'planned',
                 'active',
                 'completed',
-                'paused'
+                'paused',
             ])->default('planned');
 
             $table->unsignedTinyInteger('progress')->default(0);

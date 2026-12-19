@@ -45,10 +45,11 @@ export default function Privacy() {
                         Last updated: July 10, 2026
                     </p>
                     <p className="mt-4 leading-relaxed text-muted-foreground">
-                        This policy explains what data we collect, how we use it,
-                        and the choices you have. We aim to be clear and honest:
-                        because our Service works with resumes and applications,
-                        handling your data responsibly is central to what we do.
+                        This policy explains what data we collect, how we use
+                        it, and the choices you have. We aim to be clear and
+                        honest: because our Service works with resumes and
+                        applications, handling your data responsibly is central
+                        to what we do.
                     </p>
 
                     <Section title="Data we collect">
@@ -64,9 +65,9 @@ export default function Privacy() {
                                 <strong className="font-medium text-foreground">
                                     CVs and resumes
                                 </strong>{' '}
-                                — the resume files and profile details you upload
-                                or enter, including work history, education, and
-                                skills.
+                                — the resume files and profile details you
+                                upload or enter, including work history,
+                                education, and skills.
                             </li>
                             <li>
                                 <strong className="font-medium text-foreground">
@@ -94,8 +95,9 @@ export default function Privacy() {
                                 decisions;
                             </li>
                             <li>
-                                send service-related emails such as verification,
-                                password resets, and notifications.
+                                send service-related emails such as
+                                verification, password resets, and
+                                notifications.
                             </li>
                         </ul>
                     </Section>
@@ -103,18 +105,19 @@ export default function Privacy() {
                     <Section title="AI analysis and third-party processing">
                         <p>
                             To provide automated analysis, the text of your
-                            resume and application content is sent to an external,
-                            third-party AI provider that processes it on our
-                            behalf and returns analysis such as scores and
-                            summaries. In other words,{' '}
+                            resume and application content is sent to an
+                            external, third-party AI provider that processes it
+                            on our behalf and returns analysis such as scores
+                            and summaries. In other words,{' '}
                             <strong className="font-medium text-foreground">
                                 your resume text leaves our servers and is
                                 transmitted to an external AI service for
                                 analysis.
                             </strong>{' '}
                             We share only what is needed for this purpose and do
-                            not sell your personal data. The AI provider processes
-                            the data under its own terms and security commitments.
+                            not sell your personal data. The AI provider
+                            processes the data under its own terms and security
+                            commitments.
                         </p>
                     </Section>
 
@@ -123,10 +126,10 @@ export default function Privacy() {
                             Your data is stored on secured infrastructure.
                             Passwords are hashed, access is restricted, and data
                             is transmitted over encrypted connections. No system
-                            is perfectly secure, but we take reasonable technical
-                            and organizational measures to protect your
-                            information, and we work to limit access to those who
-                            need it to operate the Service.
+                            is perfectly secure, but we take reasonable
+                            technical and organizational measures to protect
+                            your information, and we work to limit access to
+                            those who need it to operate the Service.
                         </p>
                     </Section>
 
@@ -155,14 +158,15 @@ export default function Privacy() {
 
                     <Section title="Your rights">
                         <p>
-                            Depending on where you live, you may have rights under
-                            laws such as the GDPR, including the right to access
-                            the personal data we hold about you, to correct
-                            inaccurate data, to request deletion of your data, and
-                            to object to or restrict certain processing. You can
-                            exercise these rights from your account settings where
-                            available, or by contacting us. We will respond within
-                            the timeframes required by applicable law.
+                            Depending on where you live, you may have rights
+                            under laws such as the GDPR, including the right to
+                            access the personal data we hold about you, to
+                            correct inaccurate data, to request deletion of your
+                            data, and to object to or restrict certain
+                            processing. You can exercise these rights from your
+                            account settings where available, or by contacting
+                            us. We will respond within the timeframes required
+                            by applicable law.
                         </p>
                     </Section>
 
@@ -170,45 +174,47 @@ export default function Privacy() {
                         <p>
                             We keep your data for as long as your account is
                             active or as needed to provide the Service. When you
-                            delete your account or ask us to delete your data, we
-                            remove or anonymize it within a reasonable period,
-                            except where we must retain certain information to
-                            comply with legal obligations or resolve disputes.
+                            delete your account or ask us to delete your data,
+                            we remove or anonymize it within a reasonable
+                            period, except where we must retain certain
+                            information to comply with legal obligations or
+                            resolve disputes.
                         </p>
                     </Section>
 
                     <Section title="Cookies and sessions">
                         <p>
-                            We use essential cookies to keep you signed in and to
-                            keep the Service secure, for example session and
+                            We use essential cookies to keep you signed in and
+                            to keep the Service secure, for example session and
                             authentication cookies. These are necessary for the
-                            platform to function and do not track you across other
-                            websites for advertising.
+                            platform to function and do not track you across
+                            other websites for advertising.
                         </p>
                     </Section>
 
                     <Section title="Children">
                         <p>
-                            The Service is not intended for children under 16, and
-                            we do not knowingly collect personal data from them.
-                            If you believe a child has provided us with personal
-                            data, please contact us and we will take steps to
-                            remove it.
+                            The Service is not intended for children under 16,
+                            and we do not knowingly collect personal data from
+                            them. If you believe a child has provided us with
+                            personal data, please contact us and we will take
+                            steps to remove it.
                         </p>
                     </Section>
 
                     <Section title="Changes to this policy">
                         <p>
                             We may update this policy from time to time. When we
-                            make material changes, we will update the &ldquo;Last
-                            updated&rdquo; date and, where appropriate, notify you.
+                            make material changes, we will update the
+                            &ldquo;Last updated&rdquo; date and, where
+                            appropriate, notify you.
                         </p>
                     </Section>
 
                     <Section title="Contact">
                         <p>
-                            If you have questions about this policy or your data,
-                            contact us at{' '}
+                            If you have questions about this policy or your
+                            data, contact us at{' '}
                             <a
                                 href="mailto:privacy@example.com"
                                 className="font-medium text-foreground underline underline-offset-4"

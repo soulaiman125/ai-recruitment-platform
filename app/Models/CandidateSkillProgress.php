@@ -21,6 +21,7 @@ class CandidateSkillProgress extends Model
         'last_used_at' => 'datetime',
     ];
 
+    /** @return BelongsTo<User, $this> */
     public function candidate(): BelongsTo
     {
         return $this->belongsTo(User::class, 'candidate_id');

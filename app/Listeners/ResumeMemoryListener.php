@@ -8,10 +8,11 @@ use App\Services\SkillProgressService;
 
 class ResumeMemoryListener
 {
-   public function __construct(
-    private readonly MemoryService $memoryService,
-    private readonly SkillProgressService $skillProgressService,
-) {}
+    public function __construct(
+        private readonly MemoryService $memoryService,
+        private readonly SkillProgressService $skillProgressService,
+    ) {}
+
     public function handle(ResumeAnalysisCompleted $event): void
     {
         $resume = $event->resume;

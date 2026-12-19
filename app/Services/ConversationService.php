@@ -10,7 +10,7 @@ class ConversationService
 {
     public function getOrCreate(User $user, ?int $conversationId = null): Conversation
     {
-        if ($conversationId) {
+        if ($conversationId !== null) {
             return $user->conversations()
                 ->whereKey($conversationId)
                 ->firstOrFail();

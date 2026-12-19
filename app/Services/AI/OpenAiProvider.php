@@ -22,7 +22,7 @@ class OpenAiProvider extends AbstractAiProvider
         return 'openai';
     }
 
-    protected function complete(string $prompt): string
+    protected function complete(string $prompt, bool $expectJson): string
     {
         $key = config('services.openai.key');
         $model = config('services.openai.model');
@@ -45,15 +45,11 @@ class OpenAiProvider extends AbstractAiProvider
                 ->post(self::ENDPOINT, [
                     'model' => $model,
                     'temperature' => 0.2,
-                    // The counterpart to Gemini's responseMimeType.
-                    'response_format' => ['type' => 'json_object'],
+                    ...($expectJson ? ['response_format' => ['type' => 'json_object']] : []),
                     'messages' => [
-                        [
-                            'role' => 'system',
-                            // json_object mode requires the word "JSON" in the
-                            // conversation, which the prompt itself satisfies.
-                            'content' => 'You are an expert technical recruiter. Respond with a single raw JSON object and nothing else.',
-                        ],
+                        ['role' => 'system', 'content' => $expectJson
+                            ? 'You are an expert technical recruiter. Respond with a single raw JSON object.'
+                            : 'You are a career coach. Reply in plain text or Markdown.'],
                         ['role' => 'user', 'content' => $prompt],
                     ],
                 ]);

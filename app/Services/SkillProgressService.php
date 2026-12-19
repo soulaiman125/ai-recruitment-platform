@@ -12,7 +12,7 @@ class SkillProgressService
     {
         $skills = $analysis->extracted_skills;
 
-        if (!is_array($skills) || empty($skills)) {
+        if (! is_array($skills) || empty($skills)) {
             return;
         }
 
@@ -22,7 +22,7 @@ class SkillProgressService
 
             $record = CandidateSkillProgress::firstOrNew([
                 'candidate_id' => $candidateId,
-                'skill_name'   => $skill,
+                'skill_name' => $skill,
             ]);
 
             $record->xp = ($record->xp ?? 0) + 10;
@@ -33,6 +33,7 @@ class SkillProgressService
         }
     }
 
+    /** @return int<1, 4> */
     private function calculateLevel(int $xp): int
     {
         return match (true) {

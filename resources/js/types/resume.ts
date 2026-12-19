@@ -1,8 +1,9 @@
+import { download } from '@/routes/candidate/resumes';
+
 export type Resume = {
     id: number;
     candidate_profile_id: number;
     title: string | null;
-    file_path: string;
     original_name: string;
     mime_type: string | null;
     file_size: number | null;
@@ -70,9 +71,8 @@ export function isCompleted(
     return analysis !== null && analysis.status === 'completed';
 }
 
-/** `storage:link` exposes the public disk under /storage. */
 export function resumeUrl(resume: Resume): string {
-    return `/storage/${resume.file_path}`;
+    return download.url(resume.id);
 }
 
 /** Renders the byte count the database stores as KB or MB. */

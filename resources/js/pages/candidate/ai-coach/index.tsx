@@ -1,15 +1,23 @@
-import AppLayout from '@/layouts/app-layout';
 import { Head } from '@inertiajs/react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Bot, FileText, Briefcase, GraduationCap, MessageSquare, Loader2 } from 'lucide-react';
-import { useState, useRef, useEffect, type FormEvent, type KeyboardEvent } from 'react';
 import axios from 'axios';
-import { ask } from '@/routes/candidate/ai-coach';
+import {
+    Bot,
+    FileText,
+    Briefcase,
+    GraduationCap,
+    MessageSquare,
+    Loader2,
+} from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
 import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import rehypeHighlight from 'rehype-highlight';
+import remarkGfm from 'remark-gfm';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import AppLayout from '@/layouts/app-layout';
+import { ask } from '@/routes/candidate/ai-coach';
 
 type ChatMessage = {
     id: string;
@@ -39,7 +47,10 @@ export default function AiCoachPage() {
 
     const sendMessage = async (text: string) => {
         const message = text.trim();
-        if (!message || loading) return;
+
+        if (!message || loading) {
+            return;
+        }
 
         setLoading(true);
         setError(null);
@@ -76,19 +87,13 @@ export default function AiCoachPage() {
                 },
             ]);
         } catch (err) {
-            console.error(err);
-            setError('Wqe chi mochkil, 3awd jarreb men b3d.');
-
-            // Zid rissala fl chat bach l mohadata tbqa wadha
-            setMessages((prev) => [
-                ...prev,
-                {
-                    id: generateId(),
-                    role: 'assistant',
-                    content: 'Sorry, something went wrong. Please try again.',
-                    createdAt: new Date().toISOString(),
-                },
-            ]);
+            setMessages((prev) => prev.slice(0, -1));
+            setInput(message);
+            setError(
+                axios.isAxiosError(err) && err.response?.status === 429
+                    ? 'Too many requests. Please wait a minute before trying again.'
+                    : 'The coach is temporarily unavailable. Please try again.',
+            );
         } finally {
             setLoading(false);
         }
@@ -125,9 +130,12 @@ export default function AiCoachPage() {
                     </CardHeader>
                     <CardContent className="space-y-6">
                         <div>
-                            <h2 className="text-xl font-semibold">👋 Welcome!</h2>
+                            <h2 className="text-xl font-semibold">
+                                👋 Welcome!
+                            </h2>
                             <p className="text-muted-foreground">
-                                Ask anything about your career, resume, jobs or interviews.
+                                Ask anything about your career, resume, jobs or
+                                interviews.
                             </p>
                         </div>
 
@@ -149,12 +157,17 @@ export default function AiCoachPage() {
                                             }`}
                                         >
                                             <p className="mb-1 text-xs font-semibold">
-                                                {msg.role === 'user' ? 'You' : 'AI Coach'}
+                                                {msg.role === 'user'
+                                                    ? 'You'
+                                                    : 'AI Coach'}
                                             </p>
                                             <div className="prose prose-sm dark:prose-invert max-w-none">
                                                 <ReactMarkdown
+                                                    disallowedElements={['img']}
                                                     remarkPlugins={[remarkGfm]}
-                                                    rehypePlugins={[rehypeHighlight]}
+                                                    rehypePlugins={[
+                                                        rehypeHighlight,
+                                                    ]}
                                                 >
                                                     {msg.content}
                                                 </ReactMarkdown>
@@ -166,7 +179,9 @@ export default function AiCoachPage() {
                                 {loading && (
                                     <div className="flex justify-start">
                                         <div className="max-w-[80%] rounded-lg bg-muted p-3">
-                                            <p className="mb-1 text-xs font-semibold">AI Coach</p>
+                                            <p className="mb-1 text-xs font-semibold">
+                                                AI Coach
+                                            </p>
                                             <p className="flex items-center gap-1 text-sm text-muted-foreground">
                                                 <Loader2 className="h-3 w-3 animate-spin" />
                                                 AI is typing...
@@ -179,6 +194,7 @@ export default function AiCoachPage() {
 
                         <form onSubmit={handleSubmit} className="flex gap-2">
                             <Textarea
+                                maxLength={1000}
                                 value={input}
                                 onChange={(e) => setInput(e.target.value)}
                                 onKeyDown={handleKeyDown}
@@ -187,12 +203,21 @@ export default function AiCoachPage() {
                                 rows={2}
                                 className="resize-none"
                             />
-                            <Button type="submit" disabled={loading || !input.trim()}>
-                                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Ask AI'}
+                            <Button
+                                type="submit"
+                                disabled={loading || !input.trim()}
+                            >
+                                {loading ? (
+                                    <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                    'Ask AI'
+                                )}
                             </Button>
                         </form>
 
-                        {error && <p className="text-sm text-red-500">{error}</p>}
+                        {error && (
+                            <p className="text-sm text-red-500">{error}</p>
+                        )}
                     </CardContent>
                 </Card>
 
@@ -204,7 +229,9 @@ export default function AiCoachPage() {
                         <Button
                             variant="outline"
                             className="justify-start"
-                            onClick={() => handleSuggestedPrompt('Review my CV')}
+                            onClick={() =>
+                                handleSuggestedPrompt('Review my CV')
+                            }
                             disabled={loading}
                         >
                             <FileText className="mr-2 h-4 w-4" />
@@ -213,7 +240,9 @@ export default function AiCoachPage() {
                         <Button
                             variant="outline"
                             className="justify-start"
-                            onClick={() => handleSuggestedPrompt('Recommend Jobs')}
+                            onClick={() =>
+                                handleSuggestedPrompt('Recommend Jobs')
+                            }
                             disabled={loading}
                         >
                             <Briefcase className="mr-2 h-4 w-4" />
@@ -222,7 +251,9 @@ export default function AiCoachPage() {
                         <Button
                             variant="outline"
                             className="justify-start"
-                            onClick={() => handleSuggestedPrompt('Skills to Learn')}
+                            onClick={() =>
+                                handleSuggestedPrompt('Skills to Learn')
+                            }
                             disabled={loading}
                         >
                             <GraduationCap className="mr-2 h-4 w-4" />
@@ -231,7 +262,9 @@ export default function AiCoachPage() {
                         <Button
                             variant="outline"
                             className="justify-start"
-                            onClick={() => handleSuggestedPrompt('Interview Preparation')}
+                            onClick={() =>
+                                handleSuggestedPrompt('Interview Preparation')
+                            }
                             disabled={loading}
                         >
                             <MessageSquare className="mr-2 h-4 w-4" />

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CandidateGoal extends Model
 {
@@ -19,7 +20,8 @@ class CandidateGoal extends Model
         'target_date' => 'date',
     ];
 
-    public function candidate()
+    /** @return BelongsTo<User, $this> */
+    public function candidate(): BelongsTo
     {
         return $this->belongsTo(User::class, 'candidate_id');
     }

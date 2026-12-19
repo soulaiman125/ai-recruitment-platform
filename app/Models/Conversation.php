@@ -13,11 +13,13 @@ class Conversation extends Model
         'title',
     ];
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return HasMany<ConversationMessage, $this> */
     public function messages(): HasMany
     {
         return $this->hasMany(ConversationMessage::class);

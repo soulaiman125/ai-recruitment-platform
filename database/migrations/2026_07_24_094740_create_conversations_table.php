@@ -9,20 +9,21 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-   public function up(): void
-{
-    Schema::create('conversations', function (Blueprint $table) {
-        $table->id();
+    public function up(): void
+    {
+        Schema::create('conversations', function (Blueprint $table) {
+            $table->id();
 
-        $table->foreignId('user_id')
-            ->constrained()
-            ->cascadeOnDelete();
+            $table->foreignId('user_id')
+                ->constrained()
+                ->cascadeOnDelete();
 
-        $table->string('title')->default('New Chat');
+            $table->string('title')->default('New Chat');
 
-        $table->timestamps();
-    });
-}
+            $table->timestamps();
+        });
+    }
+
     /**
      * Reverse the migrations.
      */

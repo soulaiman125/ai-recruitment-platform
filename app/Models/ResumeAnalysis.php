@@ -2,12 +2,18 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property list<string>|null $extracted_skills
+ * @property list<string>|null $recommendations
+ */
 class ResumeAnalysis extends Model
 {
+    /** @use HasFactory<Factory<ResumeAnalysis>> */
     use HasFactory;
 
     protected $fillable = [
@@ -38,6 +44,7 @@ class ResumeAnalysis extends Model
         ];
     }
 
+    /** @return BelongsTo<Resume, $this> */
     public function resume(): BelongsTo
     {
         return $this->belongsTo(Resume::class);
