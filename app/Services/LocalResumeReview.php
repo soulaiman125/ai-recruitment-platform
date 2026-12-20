@@ -95,7 +95,7 @@ final class LocalResumeReview
             }
             $results[] = [
                 'title' => $job->title, 'slug' => $job->slug, 'location' => (string) $job->location,
-                'company' => $job->company?->name ?? '', 'matched' => $matched,
+                'company' => $job->company->name ?? '', 'matched' => $matched,
                 'date' => $job->created_at?->toDateString() ?? '',
             ];
             if (count($results) === 5) {
