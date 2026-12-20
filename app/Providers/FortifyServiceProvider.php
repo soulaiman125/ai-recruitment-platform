@@ -48,7 +48,7 @@ class FortifyServiceProvider extends ServiceProvider
             if ($this->app->routesAreCached()) {
                 return;
             }
-            foreach (Route::getRoutes() as $route) {
+            foreach (Route::getRoutes()->getRoutes() as $route) {
                 if ($route->named('register.store', 'password.email', 'password.update')) {
                     $route->middleware('throttle:account');
                 }
@@ -85,6 +85,7 @@ class FortifyServiceProvider extends ServiceProvider
         ]));
 
         Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('auth/forgot-password', [
+            'mailUnavailable' => RequireAccountMail::unavailable(),
             'status' => $request->session()->get('status'),
         ]));
 
@@ -93,6 +94,7 @@ class FortifyServiceProvider extends ServiceProvider
         ]));
 
         Fortify::registerView(fn () => Inertia::render('auth/register', [
+            'mailUnavailable' => RequireAccountMail::unavailable(),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]));
 

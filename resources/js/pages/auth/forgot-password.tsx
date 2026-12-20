@@ -9,9 +9,24 @@ import { Label } from '@/components/ui/label';
 import { login } from '@/routes';
 import { email } from '@/routes/password';
 
-export default function ForgotPassword({ status }: { status?: string }) {
+export default function ForgotPassword({
+    status,
+    mailUnavailable,
+}: {
+    status?: string;
+    mailUnavailable: boolean;
+}) {
     return (
         <>
+            {mailUnavailable && (
+                <p
+                    role="status"
+                    className="mb-4 text-center text-sm text-muted-foreground"
+                >
+                    Password recovery is paused until email delivery is
+                    connected to this preview.
+                </p>
+            )}
             <Head title="Forgot password" />
 
             {status && (
@@ -41,7 +56,7 @@ export default function ForgotPassword({ status }: { status?: string }) {
                             <div className="my-6 flex items-center justify-start">
                                 <Button
                                     className="w-full"
-                                    disabled={processing}
+                                    disabled={processing || mailUnavailable}
                                     data-test="email-password-reset-link-button"
                                 >
                                     {processing && (

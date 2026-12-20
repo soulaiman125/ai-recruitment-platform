@@ -9,9 +9,14 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RequireAccountMail
 {
+    public static function unavailable(): bool
+    {
+        return config('mail.default') === 'brevo' && blank(config('mail.mailers.brevo.key'));
+    }
+
     public function handle(Request $request, Closure $next): Response
     {
-        if (config('mail.default') === 'brevo' && blank(config('mail.mailers.brevo.key'))) {
+        if (self::unavailable()) {
             throw ValidationException::withMessages([
                 'email' => 'Email delivery is unavailable in this preview. Please try again later.',
             ]);

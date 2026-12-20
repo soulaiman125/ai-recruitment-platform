@@ -11,11 +11,21 @@ import { store } from '@/routes/register';
 
 type Props = {
     passwordRules: string;
+    mailUnavailable: boolean;
 };
 
-export default function Register({ passwordRules }: Props) {
+export default function Register({ passwordRules, mailUnavailable }: Props) {
     return (
         <>
+            {mailUnavailable && (
+                <p
+                    role="status"
+                    className="mb-4 text-center text-sm text-muted-foreground"
+                >
+                    Registration is paused until email delivery is connected to
+                    this preview.
+                </p>
+            )}
             <Head title="Register" />
             <Form
                 {...store.form()}
@@ -92,6 +102,7 @@ export default function Register({ passwordRules }: Props) {
 
                             <Button
                                 type="submit"
+                                disabled={processing || mailUnavailable}
                                 className="mt-2 w-full"
                                 tabIndex={5}
                                 data-test="register-user-button"
