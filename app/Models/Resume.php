@@ -22,6 +22,7 @@ class Resume extends Model
         return match (true) {
             str_starts_with($this->file_path, 'resumes/') => 'public',
             str_starts_with($this->file_path, 'private-resumes/s3/') => 's3',
+            str_starts_with($this->file_path, 'private-resumes/database/') => 'database',
             default => 'local',
         };
     }

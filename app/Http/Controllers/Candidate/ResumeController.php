@@ -9,12 +9,16 @@ use App\Models\CandidateProfile;
 use App\Models\Resume;
 use App\Models\ResumeAnalysis;
 use App\Models\User;
+use App\Services\ResumeAnalysisException;
+use App\Services\ResumeDocuments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -49,13 +53,8 @@ class ResumeController extends Controller
     public function download(Resume $resume): StreamedResponse
     {
         $this->authorizeResume($resume);
-        $disk = Storage::disk($resume->storageDisk());
-        abort_unless($disk->exists($resume->file_path), 404);
 
-        return $disk->download($resume->file_path, $resume->original_name, [
-            'Cache-Control' => 'private, no-store',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return ResumeDocuments::download($resume);
     }
 
     /**
@@ -86,9 +85,15 @@ class ResumeController extends Controller
             $analysis->update(['status' => 'pending']);
         }
 
-        AnalyzeResumeJob::dispatch($resume->id);
+        try {
+            AnalyzeResumeJob::dispatch($resume->id);
+        } catch (ResumeAnalysisException $e) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => $e->getMessage()]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Analysis started — this takes a few seconds.')]);
+            return back();
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => config('queue.default') === 'sync' ? __('Analysis complete.') : __('Analysis started — this takes a few seconds.')]);
 
         return back();
     }
@@ -112,19 +117,39 @@ class ResumeController extends Controller
 
         $disk = config('filesystems.default') === 's3' ? 's3' : 'local';
         if ($disk === 's3' && blank(config('filesystems.disks.s3.bucket'))) {
-            return back()->withErrors(['file' => 'Private storage is not connected yet.']);
+            $disk = 'database';
+            if ($profile->resumes()->count() >= 5) {
+                return back()->withErrors(['file' => 'The preview allows five resumes. Remove one before uploading another.']);
+            }
         }
-        $path = $file->store("private-resumes/{$disk}/{$profile->id}", $disk);
+
+        $path = $disk === 'database'
+            ? "private-resumes/database/{$profile->id}/".Str::uuid().'.pdf'
+            : $file->store("private-resumes/{$disk}/{$profile->id}", $disk);
         abort_if($path === false, 500, 'Could not save the resume.');
 
-        $resume = $profile->resumes()->create([
-            'title' => $data['title'] ?? null,
-            'file_path' => $path,
-            'original_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getClientMimeType(),
-            'file_size' => $file->getSize(),
-            'is_default' => $isFirst,
-        ]);
+        $resume = DB::transaction(function () use ($profile, $disk, $path, $data, $file, $isFirst): Resume {
+            $resume = $profile->resumes()->create([
+                'title' => $data['title'] ?? null,
+                'file_path' => $path,
+                'original_name' => $file->getClientOriginalName(),
+                'mime_type' => 'application/pdf',
+                'file_size' => $file->getSize(),
+                'is_default' => $isFirst,
+            ]);
+            if ($disk === 'database') {
+                $content = $file->get();
+                if ($content === false) {
+                    throw new \RuntimeException('Could not read the uploaded document.');
+                }
+                DB::table('resume_documents')->insert([
+                    'resume_id' => $resume->id,
+                    'payload' => Crypt::encryptString($content),
+                ]);
+            }
+
+            return $resume;
+        });
 
         $this->memoryService->remember(
             candidateId: $profile->user_id,
@@ -190,7 +215,9 @@ class ResumeController extends Controller
             }
         });
 
-        Storage::disk($resume->storageDisk())->delete($resume->file_path);
+        if ($resume->storageDisk() !== 'database') {
+            Storage::disk($resume->storageDisk())->delete($resume->file_path);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Resume deleted.')]);
 

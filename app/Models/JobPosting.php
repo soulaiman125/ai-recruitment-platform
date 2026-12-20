@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/** @property list<string>|null $skills */
 class JobPosting extends Model
 {
     /** @use HasFactory<JobPostingFactory> */

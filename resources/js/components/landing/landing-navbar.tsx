@@ -73,9 +73,9 @@ export function LandingNavbar({ auth }: { auth: Auth }) {
                             </LandingLinkButton>
                             <a
                                 className="rounded-full bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800"
-                                href="#tour"
+                                href="#check-cv"
                             >
-                                View tour
+                                Check CV
                             </a>
                         </>
                     )}

@@ -218,10 +218,10 @@ export function HeroSection() {
                                 </button>
                             </DialogTrigger>
                             <a
-                                href="#how-it-works"
+                                href="#check-cv"
                                 className="inline-flex items-center gap-2 py-2 text-sm font-semibold hover:underline"
                             >
-                                How it works{' '}
+                                Check my CV{' '}
                                 <ArrowDown className="size-4" aria-hidden />
                             </a>
                         </div>

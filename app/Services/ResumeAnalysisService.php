@@ -8,7 +8,6 @@ use App\Models\Resume;
 use App\Models\ResumeAnalysis;
 use App\Services\AI\AiProvider;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Smalot\PdfParser\Parser;
 use Throwable;
 
@@ -38,15 +37,16 @@ class ResumeAnalysisService
         // more than the one analysis its `hasOne` promises.
         $analysis = ResumeAnalysis::firstOrCreate(['resume_id' => $resume->id], ['status' => 'pending']);
 
+        $local = blank(config('services.'.$this->provider->name().'.key'));
         $analysis->update([
             'status' => 'processing',
-            'ai_provider' => $this->provider->name(),
+            'ai_provider' => $local ? 'local' : $this->provider->name(),
         ]);
 
         try {
             $text = $this->resumeText($resume);
 
-            $result = $this->provider->analyzeResume($text, $job?->description);
+            $result = $local ? (new LocalResumeReview)->analyze($text) : $this->provider->analyzeResume($text, $job?->description);
 
             $analysis->update([
                 ...$result,
@@ -92,6 +92,10 @@ class ResumeAnalysisService
 
         // Only a completed analysis guarantees `parsed_text` is populated, and
         // a job with no description gives the model nothing to match against.
+        if ($analysis?->ai_provider === 'local') {
+            return $this->matchDetails($resume, $job)['score'] ?? null;
+        }
+
         if ($analysis?->status !== 'completed' || $description === '') {
             return null;
         }
@@ -231,17 +235,15 @@ class ResumeAnalysisService
             return $cached;
         }
 
-        $disk = Storage::disk($resume->storageDisk());
+        $text = $this->extractPdf(ResumeDocuments::read($resume));
+        $resume->update(['parsed_text' => $text]);
 
-        if (! $disk->exists($resume->file_path)) {
-            throw new ResumeAnalysisException(__('The file for this resume is missing.'));
-        }
+        return $text;
+    }
 
+    public function extractPdf(string $contents): string
+    {
         try {
-            $contents = $disk->get($resume->file_path);
-            if ($contents === null) {
-                throw new \RuntimeException('Resume read failed.');
-            }
             $text = $this->parser->parseContent($contents)->getText();
         } catch (Throwable $e) {
             throw new ResumeAnalysisException(
@@ -250,7 +252,7 @@ class ResumeAnalysisService
             );
         }
 
-        $text = $this->normalize($text);
+        $text = $this->normalize(str_replace("\0", '', $text));
 
         // A text layer this thin means a scan or an image-only export. Sending
         // it would burn a call to have the model describe an empty page.
@@ -259,8 +261,6 @@ class ResumeAnalysisService
                 __('We could not find any text in this PDF. It looks like a scanned image rather than a text document.')
             );
         }
-
-        $resume->update(['parsed_text' => $text]);
 
         return $text;
     }

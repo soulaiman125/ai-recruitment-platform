@@ -12,6 +12,8 @@ import {
     UserRound,
 } from 'lucide-react';
 import DashboardHeader from '@/components/dashboard-header';
+import LocalOpenings from '@/components/local-openings';
+import type { Opening } from '@/components/local-openings';
 import ScoreRing from '@/components/score-ring';
 import StatCard from '@/components/stat-card';
 import { Badge } from '@/components/ui/badge';
@@ -52,10 +54,12 @@ export default function CandidateDashboard({
     stats,
     latest_application,
     profile_incomplete,
+    local_matches,
 }: {
     stats: CandidateStats;
     latest_application: LatestApplication | null;
     profile_incomplete: boolean;
+    local_matches: { city: string; skills: string[]; jobs: Opening[] };
 }) {
     return (
         <>
@@ -122,6 +126,7 @@ export default function CandidateDashboard({
                         context="Best resume"
                     />
                 </motion.div>
+                <LocalOpenings {...local_matches} signedIn />
 
                 <div className="grid gap-4 lg:grid-cols-2">
                     {/* Latest application */}
@@ -195,8 +200,8 @@ export default function CandidateDashboard({
                                         }
                                     </p>
                                     <p className="mt-1 text-sm text-pretty text-muted-foreground">
-                                        Based on the AI analysis of your default
-                                        resume.
+                                        Based on your most recent reviewed
+                                        default resume.
                                     </p>
                                     <Button
                                         asChild
@@ -214,7 +219,7 @@ export default function CandidateDashboard({
                         ) : (
                             <div className="mt-4 flex flex-col items-start gap-3">
                                 <p className="text-sm text-muted-foreground">
-                                    Upload a resume to get an instant AI score
+                                    Upload and analyze your resume for a score
                                     with feedback on your strengths and gaps.
                                 </p>
                                 <Button asChild size="sm">

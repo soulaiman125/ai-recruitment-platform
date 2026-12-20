@@ -5,6 +5,7 @@ import { BentoFeatures } from '@/components/landing/bento-features';
 import { HeroSection } from '@/components/landing/hero-section';
 import { LandingNavbar } from '@/components/landing/landing-navbar';
 import { ProductTour } from '@/components/landing/product-tour';
+import ResumePreview from '@/components/landing/resume-preview';
 import { SiteFooter } from '@/components/landing/site-footer';
 
 export default function Welcome() {
@@ -21,6 +22,7 @@ export default function Welcome() {
 
                 <main>
                     <HeroSection />
+                    <ResumePreview />
                     <BentoFeatures />
                     <AnalysisPipeline />
                     <div

@@ -387,7 +387,11 @@ function AnalysisDialog({
             </DialogTrigger>
 
             <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
-                <DialogTitle>AI analysis</DialogTitle>
+                <DialogTitle>
+                    {analysis.ai_provider === 'local'
+                        ? 'Resume coverage · Keyword review'
+                        : 'AI analysis'}
+                </DialogTitle>
 
                 <DialogDescription>
                     {resume.title ?? resume.original_name}

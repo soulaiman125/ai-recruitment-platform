@@ -9,13 +9,14 @@ use App\Models\Company;
 use App\Models\JobPosting;
 use App\Models\ResumeAnalysis;
 use App\Models\User;
+use App\Services\LocalResumeReview;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function index(): Response
+    public function index(LocalResumeReview $review): Response
     {
         $profile = $this->candidateProfile();
 
@@ -44,6 +45,17 @@ class DashboardController extends Controller
             ];
         }
 
+        $latestAnalysis = ResumeAnalysis::query()
+            ->join('resumes', 'resumes.id', '=', 'resume_analyses.resume_id')
+            ->where('resumes.candidate_profile_id', $profile->id)
+            ->where('resume_analyses.status', 'completed')
+            ->orderByDesc('resumes.is_default')
+            ->orderByDesc('resumes.created_at')
+            ->orderByDesc('resumes.id')
+            ->first(['resume_analyses.*']);
+        $skills = array_values(array_unique(array_merge($latestAnalysis->extracted_skills ?? [], $profile->skills ?? [])));
+        $city = (string) $profile->location;
+
         // Each KPI is a single aggregate query scoped to this candidate, so the
         // dashboard never fans out into per-row lookups.
         return Inertia::render('candidate/dashboard', [
@@ -55,14 +67,9 @@ class DashboardController extends Controller
                 // The default resume wins, otherwise the most recent one; null
                 // whenever none of the candidate's resumes has a completed
                 // analysis yet.
-                'resume_score' => ResumeAnalysis::query()
-                    ->join('resumes', 'resumes.id', '=', 'resume_analyses.resume_id')
-                    ->where('resumes.candidate_profile_id', $profile->id)
-                    ->where('resume_analyses.status', 'completed')
-                    ->orderByDesc('resumes.is_default')
-                    ->orderByDesc('resumes.created_at')
-                    ->value('resume_analyses.overall_score'),
+                'resume_score' => $latestAnalysis?->overall_score,
             ],
+            'local_matches' => ['city' => $city, 'skills' => $skills, 'jobs' => $review->openings($city, $skills)],
             'latest_application' => $latestApplicationPayload,
             // Drives the "complete your profile" nudge: these two fields are
             // the ones the recruiter's applicant dialog leads with.

@@ -11,9 +11,9 @@ use App\Models\JobPosting;
 use App\Models\Resume;
 use App\Models\User;
 use App\Notifications\ApplicationStatusChanged;
+use App\Services\ResumeDocuments;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -116,10 +116,6 @@ class ApplicationController extends Controller
 
         abort_if($resume === null, 404);
 
-        $disk = Storage::disk($resume->storageDisk());
-
-        abort_unless($disk->exists($resume->file_path), 404);
-
-        return $disk->download($resume->file_path, $resume->original_name);
+        return ResumeDocuments::download($resume);
     }
 }

@@ -21,9 +21,11 @@ use App\Http\Controllers\Recruiter\ApplicationController as RecruiterApplication
 use App\Http\Controllers\Recruiter\DashboardController as RecruiterDashboard;
 use App\Http\Controllers\Recruiter\InterviewController as RecruiterInterviewController;
 use App\Http\Controllers\Recruiter\JobPostingController;
+use App\Http\Controllers\ResumePreviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+Route::post('resume-preview', ResumePreviewController::class)->middleware('throttle:5,1')->name('resume-preview');
 
 Route::inertia('/terms', 'legal/terms')->name('terms');
 Route::inertia('/privacy', 'legal/privacy')->name('privacy');
