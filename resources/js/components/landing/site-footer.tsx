@@ -7,7 +7,7 @@ import {
     useReveal,
 } from '@/components/landing/animations';
 import { LogoMark } from '@/components/landing/logo-mark';
-import { login, register } from '@/routes';
+import { login } from '@/routes';
 
 const anchorLinks = [
     { label: 'Features', href: '#features' },
@@ -15,7 +15,7 @@ const anchorLinks = [
 ];
 
 const routeLinks = [
-    { label: 'Create account', href: register() },
+    { label: 'Product tour', href: '#tour' },
     { label: 'Sign in', href: login() },
 ];
 
@@ -69,12 +69,16 @@ export function SiteFooter() {
                             <ul className="mt-3 space-y-2">
                                 {routeLinks.map((link) => (
                                     <li key={link.label}>
-                                        <Link
-                                            href={link.href}
+                                        <a
+                                            href={
+                                                typeof link.href === 'string'
+                                                    ? link.href
+                                                    : link.href.url
+                                            }
                                             className={linkClass}
                                         >
                                             {link.label}
-                                        </Link>
+                                        </a>
                                     </li>
                                 ))}
                             </ul>

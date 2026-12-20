@@ -308,7 +308,8 @@ export function ProductTour() {
                         See it in action
                     </h2>
                     <p className="mt-4 text-lg text-pretty text-muted-foreground">
-                        Three moments from a real hiring flow.
+                        Follow a sample application from resume review to
+                        interview.
                     </p>
                 </motion.div>
 

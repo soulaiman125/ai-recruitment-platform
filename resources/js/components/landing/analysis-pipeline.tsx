@@ -20,7 +20,7 @@ const beats: Beat[] = [
     {
         icon: FileUp,
         title: 'Upload PDF',
-        detail: 'A candidate drops in a resume — no forms to fill out.',
+        detail: 'The candidate selects a PDF from their device.',
     },
     {
         icon: ScanText,
@@ -29,7 +29,7 @@ const beats: Beat[] = [
     },
     {
         icon: Sparkles,
-        title: 'Gemini analyzes',
+        title: 'AI analysis',
         detail: 'The text goes to the model with the job description in context.',
     },
     {
