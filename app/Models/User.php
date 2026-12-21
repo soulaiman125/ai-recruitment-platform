@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -72,7 +73,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function sendPasswordResetNotification($token): void
     {
         if (AccountMailBudget::reserve($this->email, false)) {
-            parent::sendPasswordResetNotification($token);
+            try {
+                parent::sendPasswordResetNotification($token);
+            } catch (TransportExceptionInterface) {
+                // Keep the same response as an unknown address, and allow a retry after an outage.
+                Password::broker()->deleteToken($this);
+            }
         }
     }
 

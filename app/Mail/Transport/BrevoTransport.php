@@ -4,6 +4,7 @@ namespace App\Mail\Transport;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
@@ -46,10 +47,25 @@ class BrevoTransport extends AbstractTransport
                 ->timeout($this->timeout)
                 ->post('smtp/email', $this->payload($email));
         } catch (ConnectionException $e) {
-            throw new TransportException('Could not reach Brevo: '.$e->getMessage(), previous: $e);
+            Log::error('Brevo transport unreachable', ['network' => preg_match('/cURL error (\d+)/', $e->getMessage(), $matches) ? $matches[1] : 'unknown']);
+            throw new TransportException('Could not reach Brevo.');
         }
 
         if ($response->failed()) {
+            $message = strtolower((string) $response->json('message'));
+            $reason = 'unknown';
+            foreach (['unauthorised ip', 'unauthorized ip', 'unrecognized ip', 'key not found', 'permission', 'not activated', 'not active', 'suspended', 'sender', 'invalid', 'quota', 'credit', 'blocked', 'authentication', 'access denied'] as $category) {
+                if (str_contains($message, $category)) {
+                    $reason = $category;
+                    break;
+                }
+            }
+            $code = $response->json('code');
+            Log::error('Brevo rejected mail', [
+                'http' => $response->status(),
+                'code' => is_string($code) && preg_match('/^[a-z_]{2,32}$/D', $code) ? $code : 'unknown',
+                'reason' => $reason,
+            ]);
             throw new TransportException(
                 "Brevo returned HTTP {$response->status()}.",
             );

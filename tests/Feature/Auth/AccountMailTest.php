@@ -12,6 +12,19 @@ class AccountMailTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_rejected_mail_can_be_retried_without_creating_a_second_account(): void
+    {
+        config(['mail.default' => 'brevo', 'mail.mailers.brevo.key' => 'fixture']);
+        Http::fake(['api.brevo.com/*' => Http::sequence()->pushStatus(401)->pushStatus(201)->pushStatus(403)->pushStatus(201)]);
+        $user = User::factory()->unverified()->create();
+        $this->actingAs($user)->post(route('verification.send'))->assertSessionHasErrors('email');
+        $this->post(route('verification.send'))->assertSessionHasNoErrors();
+        $this->post(route('logout'));
+        $this->postJson(route('password.email'), ['email' => $user->email])->assertOk();
+        $this->postJson(route('password.email'), ['email' => $user->email])->assertOk();
+        Http::assertSentCount(4);
+    }
+
     public function test_daily_budget_reserves_reset_capacity_and_expires(): void
     {
         foreach (range(1, 230) as $i) {
