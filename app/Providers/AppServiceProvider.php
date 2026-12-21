@@ -45,6 +45,10 @@ class AppServiceProvider extends ServiceProvider
         });
 
         if (app()->isProduction()) {
+            // Render terminates TLS upstream. Signed URLs must validate with the public scheme.
+            if (str_ends_with((string) parse_url(config('app.url'), PHP_URL_HOST), '.onrender.com')) {
+                request()->server->set('HTTPS', 'on');
+            }
             URL::forceScheme('https');
             URL::useOrigin(config('app.url'));
         }
@@ -82,10 +86,11 @@ class AppServiceProvider extends ServiceProvider
             return match ($provider) {
                 'gemini' => new GeminiProvider,
                 'openai' => new OpenAiProvider,
+                'ollama' => new OpenAiProvider(true),
                 'openrouter' => new OpenRouterProvider,
                 default => throw new InvalidArgumentException(
                     sprintf(
-                        'Unsupported AI_PROVIDER [%s]. Expected "gemini", "openrouter" or "openai".',
+                        'Unsupported AI_PROVIDER [%s]. Expected "gemini", "openrouter", "ollama" or "openai".',
                         is_string($provider) ? $provider : gettype($provider)
                     )
                 ),

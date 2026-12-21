@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Services\AccountMailBudget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -10,6 +11,17 @@ use Tests\TestCase;
 class AccountMailTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_daily_budget_reserves_reset_capacity_and_expires(): void
+    {
+        foreach (range(1, 230) as $i) {
+            $this->assertTrue(AccountMailBudget::reserve("user$i@example.test", true));
+        }
+        $this->assertFalse(AccountMailBudget::reserve('extra@example.test', true));
+        $this->assertTrue(AccountMailBudget::reserve('user1@example.test', false));
+        $this->travel(25)->hours();
+        $this->assertTrue(AccountMailBudget::reserve('user1@example.test', true));
+    }
 
     public function test_candidate_can_follow_brevo_links_and_recover_access_once(): void
     {
@@ -25,12 +37,16 @@ class AccountMailTest extends TestCase
         $this->assertSame(['candidate'], $user->getRoleNames()->all());
         $this->assertNotNull($user->candidateProfile);
         $this->get(route('dashboard'))->assertRedirect(route('verification.notice'));
+        $this->post(route('verification.send'));
+        $this->post(route('verification.send'));
         Http::assertSentCount(1);
+        $this->travel(2)->hours();
         $this->get($this->mailLink(0, $email, 'email/verify'))->assertRedirect();
         $this->assertTrue($user->refresh()->hasVerifiedEmail());
         $this->get(route('candidate.dashboard'))->assertOk();
         $this->post(route('logout'));
         $this->post(route('password.email'), ['email' => $email])->assertSessionHasNoErrors();
+        $this->post(route('password.email'), ['email' => $email]);
         Http::assertSentCount(2);
         $link = $this->mailLink(1, $email, 'reset-password');
         $this->get($link)->assertOk();

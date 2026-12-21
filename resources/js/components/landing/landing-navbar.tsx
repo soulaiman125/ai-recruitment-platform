@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { LandingLinkButton } from '@/components/landing/landing-link-button';
 import { LogoMark } from '@/components/landing/logo-mark';
 import { cn } from '@/lib/utils';
-import { dashboard, login } from '@/routes';
+import { dashboard, login, register } from '@/routes';
 import type { Auth } from '@/types';
 
 const navLinks = [
@@ -73,9 +73,9 @@ export function LandingNavbar({ auth }: { auth: Auth }) {
                             </LandingLinkButton>
                             <a
                                 className="rounded-full bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-violet-800"
-                                href="#check-cv"
+                                href={register().url}
                             >
-                                Check CV
+                                Sign up
                             </a>
                         </>
                     )}

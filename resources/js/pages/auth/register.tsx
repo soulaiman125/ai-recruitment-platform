@@ -37,6 +37,13 @@ export default function Register({ passwordRules, mailUnavailable }: Props) {
                     <>
                         <div className="grid gap-6">
                             <div className="grid gap-2">
+                                <input
+                                    type="text"
+                                    name="website_url"
+                                    hidden
+                                    autoComplete="off"
+                                    tabIndex={-1}
+                                />
                                 <Label htmlFor="name">Name</Label>
                                 <Input
                                     id="name"

@@ -9,7 +9,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** @property list<string>|null $skills */
+/**
+ * @property list<string>|null $skills
+ * @property bool $is_demo
+ */
 class JobPosting extends Model
 {
     /** @use HasFactory<JobPostingFactory> */
@@ -53,6 +56,7 @@ class JobPosting extends Model
     {
         return [
             'skills' => 'array',
+            'is_demo' => 'boolean',
             'salary_min' => 'decimal:2',
             'salary_max' => 'decimal:2',
             // Serialize as Y-m-d so <input type="date"> can consume it directly.

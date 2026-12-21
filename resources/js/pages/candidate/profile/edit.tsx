@@ -25,8 +25,10 @@ import { EXPERIENCE_LEVELS } from '@/types/job';
 
 export default function CandidateProfileEdit({
     profile,
+    resumeScore,
 }: {
     profile: CandidateProfile;
+    resumeScore: number | null;
 }) {
     const [skills, setSkills] = useState<string[]>(profile.skills ?? []);
     const [skillInput, setSkillInput] = useState('');
@@ -71,6 +73,14 @@ export default function CandidateProfileEdit({
                     description="Fill this in so recruiters see your strengths when you apply"
                 />
 
+                <a
+                    href="/candidate/resumes"
+                    className="rounded-xl border p-4 font-medium text-primary"
+                >
+                    {resumeScore === null
+                        ? 'Upload and analyze your CV to see your score'
+                        : 'CV score · ' + resumeScore + '/100 — View analysis'}
+                </a>
                 <Form
                     {...ProfileController.update.form()}
                     options={{

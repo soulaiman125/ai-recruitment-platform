@@ -129,6 +129,8 @@ PDF;
         $this->actingAs($owner)->post(route('candidate.resumes.store'), ['file' => $file()])->assertSessionHasNoErrors();
         $resume = Resume::sole();
         $this->assertSame('database', $resume->storageDisk());
+        $this->assertDatabaseHas('resume_analyses', ['ai_provider' => 'local', 'status' => 'completed', 'overall_score' => 40]);
+        $this->get(route('candidate.profile.edit'))->assertOk()->assertInertia(fn ($page) => $page->where('resumeScore', 40));
         $this->assertStringNotContainsString('PHP developer', DB::table('resume_documents')->value('payload'));
         $this->get(route('candidate.resumes.download', $resume))->assertDownload('cv.pdf');
         $this->post(route('candidate.resumes.analyze', $resume))->assertRedirect();

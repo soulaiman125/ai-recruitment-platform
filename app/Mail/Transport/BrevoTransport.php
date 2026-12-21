@@ -3,7 +3,6 @@
 namespace App\Mail\Transport;
 
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\Mailer\Exception\TransportException;
 use Symfony\Component\Mailer\SentMessage;
@@ -11,7 +10,6 @@ use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\Part\DataPart;
-use Throwable;
 
 /**
  * Sends Symfony email messages through Brevo's HTTPS API, allowing Laravel's
@@ -46,8 +44,6 @@ class BrevoTransport extends AbstractTransport
                 ->acceptJson()
                 ->withHeaders(['api-key' => $this->apiKey])
                 ->timeout($this->timeout)
-                ->retry(3, 500, fn (Throwable $e): bool => $e instanceof ConnectionException
-                    || ($e instanceof RequestException && $e->response->serverError()), throw: false)
                 ->post('smtp/email', $this->payload($email));
         } catch (ConnectionException $e) {
             throw new TransportException('Could not reach Brevo: '.$e->getMessage(), previous: $e);
@@ -55,7 +51,7 @@ class BrevoTransport extends AbstractTransport
 
         if ($response->failed()) {
             throw new TransportException(
-                "Brevo returned HTTP {$response->status()}: ".str($response->body())->limit(1000, ''),
+                "Brevo returned HTTP {$response->status()}.",
             );
         }
 

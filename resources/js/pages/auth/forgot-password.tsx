@@ -40,6 +40,13 @@ export default function ForgotPassword({
                     {({ processing, errors }) => (
                         <>
                             <div className="grid gap-2">
+                                <input
+                                    type="text"
+                                    name="website_url"
+                                    hidden
+                                    autoComplete="off"
+                                    tabIndex={-1}
+                                />
                                 <Label htmlFor="email">Email address</Label>
                                 <Input
                                     id="email"

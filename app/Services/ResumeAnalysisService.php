@@ -37,7 +37,7 @@ class ResumeAnalysisService
         // more than the one analysis its `hasOne` promises.
         $analysis = ResumeAnalysis::firstOrCreate(['resume_id' => $resume->id], ['status' => 'pending']);
 
-        $local = blank(config('services.'.$this->provider->name().'.key'));
+        $local = $this->provider->name() !== 'ollama' && blank(config('services.'.$this->provider->name().'.key'));
         $analysis->update([
             'status' => 'processing',
             'ai_provider' => $local ? 'local' : $this->provider->name(),

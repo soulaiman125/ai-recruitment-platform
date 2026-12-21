@@ -78,6 +78,11 @@ class ApplicationController extends Controller
         // Scoring is a 5–15s Gemini round trip, so it happens on a worker. The
         // recruiter's table renders an unscored applicant until it lands, and
         // already sorts those to the bottom.
+        if ($job->is_demo) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Practice application saved. No employer was contacted.']);
+
+            return back();
+        }
         if ($application->resume_id !== null) {
             ScoreApplicationJob::dispatch($application->id, $job->id);
         }

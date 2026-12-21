@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\AccountMailBudget;
 use Database\Factories\UserFactory;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -13,10 +14,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Permission\Traits\HasRoles;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 /**
  * @property int $id
@@ -52,7 +55,25 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new VerifyEmail);
+        if ($this->hasVerifiedEmail()) {
+            return;
+        }
+        if (! AccountMailBudget::reserve($this->email, true)) {
+            throw ValidationException::withMessages(['email' => AccountMailBudget::waiting($this->email) ? 'Check your inbox. A verification link is already active.' : 'Daily email limit reached. Try again tomorrow.']);
+        }
+        try {
+            $this->notify(new VerifyEmail);
+        } catch (TransportExceptionInterface $e) {
+            AccountMailBudget::release($this->email);
+            throw ValidationException::withMessages(['email' => 'Delivery failed. Sign in and request a new verification link.']);
+        }
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        if (AccountMailBudget::reserve($this->email, false)) {
+            parent::sendPasswordResetNotification($token);
+        }
     }
 
     /** @return HasOne<RecruiterProfile, $this> */

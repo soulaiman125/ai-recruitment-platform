@@ -10,4 +10,7 @@ if [ -z "${APP_KEY:-}" ]; then
 fi
 php artisan migrate --force --no-interaction
 php artisan db:seed --class=RoleSeeder --force --no-interaction
+if [ "${RENDER_EXTERNAL_URL:-}" = "https://recruitai-preview-03j1.onrender.com" ]; then
+    php artisan db:seed --class=PreviewJobsSeeder --force --no-interaction
+fi
 exec apache2-foreground

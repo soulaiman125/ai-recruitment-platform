@@ -13,19 +13,21 @@ use Throwable;
  */
 class OpenAiProvider extends AbstractAiProvider
 {
+    public function __construct(private readonly bool $ollama = false) {}
+
     private const ENDPOINT = 'https://api.openai.com/v1/chat/completions';
 
     private const TIMEOUT_SECONDS = 60;
 
     public function name(): string
     {
-        return 'openai';
+        return $this->ollama ? 'ollama' : 'openai';
     }
 
     protected function complete(string $prompt, bool $expectJson): string
     {
-        $key = config('services.openai.key');
-        $model = config('services.openai.model');
+        $key = $this->ollama ? 'ollama' : config('services.openai.key');
+        $model = $this->ollama ? config('services.ollama.model', 'llama3.2:3b') : config('services.openai.model');
 
         if (! is_string($key) || $key === '') {
             throw new AiProviderException('OPENAI_API_KEY is not set.');
@@ -42,7 +44,7 @@ class OpenAiProvider extends AbstractAiProvider
                 // and never let a spent budget throw past the response check.
                 ->retry(3, 1000, fn (Throwable $e): bool => $e instanceof ConnectionException
                     || ($e instanceof RequestException && $e->response->serverError()), throw: false)
-                ->post(self::ENDPOINT, [
+                ->post($this->ollama ? 'http://127.0.0.1:11434/v1/chat/completions' : self::ENDPOINT, [
                     'model' => $model,
                     'temperature' => 0.2,
                     ...($expectJson ? ['response_format' => ['type' => 'json_object']] : []),
@@ -58,7 +60,7 @@ class OpenAiProvider extends AbstractAiProvider
         }
 
         if ($response->failed()) {
-            throw new AiProviderException("OpenAI returned HTTP {$response->status()}: {$response->body()}");
+            throw new AiProviderException($this->name()." returned HTTP {$response->status()}");
         }
 
         $text = $response->json('choices.0.message.content');

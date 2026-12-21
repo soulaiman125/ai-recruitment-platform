@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Middleware\RequireAccountMail;
+use App\Services\AccountMailBudget;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -41,6 +42,7 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        config(['auth.verification.expire' => 1440, 'auth.passwords.users.throttle' => 3600]);
         $this->configureActions();
         $this->configureViews();
         $this->configureRateLimiting();
@@ -90,6 +92,7 @@ class FortifyServiceProvider extends ServiceProvider
         ]));
 
         Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/verify-email', [
+            'waiting' => AccountMailBudget::waiting($request->user()->email),
             'status' => $request->session()->get('status'),
         ]));
 

@@ -6,11 +6,21 @@ import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
 import { send } from '@/routes/verification';
 
-export default function VerifyEmail({ status }: { status?: string }) {
+export default function VerifyEmail({
+    status,
+    waiting,
+}: {
+    status?: string;
+    waiting: boolean;
+}) {
     return (
         <>
             <Head title="Email verification" />
 
+            <p className="mb-4 text-center text-sm">
+                Check your inbox and spam folder. Each verification link lasts
+                24 hours. You can request another after it expires.
+            </p>
             {status === 'verification-link-sent' && (
                 <div className="mb-4 text-center text-sm font-medium text-green-600">
                     A new verification link has been sent to the email address
@@ -19,11 +29,17 @@ export default function VerifyEmail({ status }: { status?: string }) {
             )}
 
             <Form {...send.form()} className="space-y-6 text-center">
-                {({ processing }) => (
+                {({ processing, errors }) => (
                     <>
-                        <Button disabled={processing} variant="secondary">
+                        {errors.email && <p role="alert">{errors.email}</p>}
+                        <Button
+                            disabled={processing || waiting}
+                            variant="secondary"
+                        >
                             {processing && <Spinner />}
-                            Resend verification email
+                            {waiting
+                                ? 'Check your inbox'
+                                : 'Resend verification email'}
                         </Button>
 
                         <TextLink

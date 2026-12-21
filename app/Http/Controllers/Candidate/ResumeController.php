@@ -163,6 +163,17 @@ class ResumeController extends Controller
             ],
         );
 
+        $provider = config('services.ai_provider');
+        if ($provider !== 'ollama' && blank(config('services.'.$provider.'.key'))) {
+            try {
+                AnalyzeResumeJob::dispatchSync($resume->id);
+            } catch (ResumeAnalysisException $e) {
+                Inertia::flash('toast', ['type' => 'error', 'message' => 'CV saved. '.$e->getMessage()]);
+
+                return back();
+            }
+        }
+
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => __('Resume uploaded.'),

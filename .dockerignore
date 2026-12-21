@@ -4,6 +4,7 @@
 !config/
 !database/migrations/
 !database/seeders/RoleSeeder.php
+!database/seeders/PreviewJobsSeeder.php
 !public/
 !resources/
 !routes/

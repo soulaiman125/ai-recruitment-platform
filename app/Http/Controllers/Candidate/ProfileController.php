@@ -20,6 +20,7 @@ class ProfileController extends Controller
     {
         return Inertia::render('candidate/profile/edit', [
             'profile' => $this->candidateProfile(),
+            'resumeScore' => $this->candidateProfile()->resumes()->whereHas('analysis', fn ($q) => $q->where('status', 'completed'))->orderByDesc('is_default')->latest()->orderByDesc('id')->first()?->analysis?->overall_score,
         ]);
     }
 

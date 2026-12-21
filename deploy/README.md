@@ -4,7 +4,7 @@ The Render blueprint runs React and Laravel in a single Docker web service. It p
 
 ## Startup and rollback
 
-The entry point derives a stable application key from a Render-generated secret, runs pending migrations, and seeds only roles. Keep that secret stable. Never load the development seeders on a public service. For a failed release, use the previous healthy image in Render after checking schema compatibility. Restore a verified database export separately if necessary.
+The entry point derives a stable application key from a Render-generated secret, runs pending migrations, and seeds roles. Only the approved preview hostname also seeds five labelled practice listings with no employer delivery. Keep that secret stable. Never load the development seeders on a public service. For a failed release, use the previous healthy image in Render after checking schema compatibility. Restore a verified database export separately if necessary.
 
 ## Services
 
@@ -16,3 +16,11 @@ The entry point derives a stable application key from a Render-generated secret,
 ## Checks
 
 Use PHP 8.3 or 8.4 and Node 22. Install with composer install and npm ci. Configure a local application key, run npm run build, composer ci:check, composer audit --locked and npm audit. PHPUnit uses SQLite in memory. ResumePrivacyTest uses a fake disk unless TEST_DISPOSABLE_MINIO is explicitly set to 1 with a disposable endpoint and a fresh bucket name. The integration test creates that bucket.
+
+## Preview operations
+
+The workspace owner monitors Render health, database expiry and Brevo deliveries. Keep CACHE_STORE=database for the rolling mail limits. Do not clear this store during redeploys. Verification links last 24 hours with one send per address per 24 hours. Password reset requests have a one-hour cooldown. Separate rolling budgets allow 230 confirmations and 60 recovery messages per day. These counters cover this application’s account messages only.
+
+Check the public CV form with a synthetic PHP and Laravel PDF and Rabat. Expect a labelled practice match. A verified candidate can apply to a practice listing without contacting an employer. Keep personal documents off this temporary preview. Run php vendor/bin/phpunit for the disposable database checks.
+
+For a local PHP process with Ollama on the same machine, AI_PROVIDER=ollama uses llama3.2:3b on loopback. Hosted Render cannot access a developer's local model. Without an external key the hosted CV review runs locally on the server using rules.
