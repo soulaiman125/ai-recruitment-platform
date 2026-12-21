@@ -44,7 +44,9 @@ class AppServiceProvider extends ServiceProvider
             return new BrevoTransport($key, (int) ($config['timeout'] ?? 30));
         });
 
-        if (app()->isProduction()) {
+        // Wayfinder runs in the build container before Render provides the public origin.
+        // Keep browser links relative and pin signed mail links at HTTP request time.
+        if (app()->isProduction() && ! app()->runningInConsole()) {
             // Render terminates TLS upstream. Signed URLs must validate with the public scheme.
             if (str_ends_with((string) parse_url(config('app.url'), PHP_URL_HOST), '.onrender.com')) {
                 request()->server->set('HTTPS', 'on');

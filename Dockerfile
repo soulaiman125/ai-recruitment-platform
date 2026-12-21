@@ -17,7 +17,8 @@ COPY composer.json composer.lock package.json package-lock.json .npmrc ./
 RUN composer install --no-dev --prefer-dist --no-interaction --no-scripts --no-autoloader && npm ci --no-audit --no-fund
 COPY . .
 RUN mkdir -p storage/logs bootstrap/cache storage/framework/cache/data storage/framework/sessions storage/framework/views \
-    && composer dump-autoload --no-dev --optimize && npm run build
+    && composer dump-autoload --no-dev --optimize && npm run build \
+    && node deploy/check-routes.mjs
 
 FROM base
 COPY . .

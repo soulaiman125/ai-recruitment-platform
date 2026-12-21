@@ -17,6 +17,7 @@
 !vite.config.ts
 !tsconfig.json
 !deploy/start.sh
+!deploy/check-routes.mjs
 bootstrap/cache/*.php
 public/build
 public/storage
