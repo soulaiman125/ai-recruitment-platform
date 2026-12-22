@@ -17,7 +17,7 @@ class CandidateJourneyTest extends TestCase
     {
         $this->seed(PreviewJobsSeeder::class);
         $this->seed(PreviewJobsSeeder::class);
-        $this->assertDatabaseCount('job_postings', 5);
+        $this->assertDatabaseCount('job_postings', 50);
         $user = User::factory()->unverified()->create();
         $user->assignRole(Role::findOrCreate('candidate', 'web'));
         $user->candidateProfile()->create(['location' => 'Rabat']);
@@ -29,11 +29,17 @@ class CandidateJourneyTest extends TestCase
         }
         $this->post(route('candidate.jobs.apply', $job))->assertRedirect(route('verification.notice'));
         $user->markEmailAsVerified();
+        $user->candidateProfile()->update(['skills' => ['PHP', 'Laravel']]);
+        $this->get('/candidate/jobs')->assertInertia(fn ($page) => $page->where('matchSource', 'Profile')->where('jobs.0.ai_match.score', 100)->where('jobs.49.ai_match.score', 0));
+        $this->get('/candidate/jobs/practice-php-developer')->assertInertia(fn ($page) => $page->where('job.ai_match.score', 50));
         foreach (['/candidate/dashboard', '/candidate/profile', '/candidate/jobs', '/candidate/resumes'] as $url) {
             $this->get($url)->assertOk();
         }
         $this->post(route('candidate.jobs.apply', $job))->assertSessionHasNoErrors();
         $this->assertDatabaseCount('applications', 1);
+        config(['services.ai_provider' => 'gemini', 'services.gemini.key' => null]);
+        $this->postJson('/candidate/ai-coach/ask', ['message' => 'Which jobs match?'])->assertOk()->assertSee('Laravel Intern')->assertSee('100%');
+        $this->postJson('/candidate/ai-coach/ask', ['message' => 'Interview practice'])->assertOk()->assertSee('Practice question');
         $this->assertDatabaseCount('notifications', 0);
     }
 }

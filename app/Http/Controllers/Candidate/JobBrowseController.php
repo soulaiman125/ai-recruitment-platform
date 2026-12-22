@@ -61,15 +61,11 @@ class JobBrowseController extends Controller
 
         $profile = $user->candidateProfile;
 
-        $resume = $profile?->resumes()->with('analysis')
-            ->orderByDesc('is_default')
-            ->latest()
+        $resume = $profile?->resumes()->with('analysis')->whereHas('analysis', fn ($q) => $q->where('status', 'completed'))
+            ->orderByDesc('is_default')->orderByDesc('created_at')->orderByDesc('id')
             ->first();
 
-        $aiMatches = [];
-        if ($resume !== null) {
-            $aiMatches = $this->analyses->batchMatchDetails($resume, $jobs);
-        }
+        $aiMatches = $this->analyses->batchMatchDetails($resume, $jobs, $profile->skills ?? []);
 
         foreach ($jobs as $job) {
             $job->setAttribute('ai_match', $aiMatches[$job->id] ?? null);
@@ -93,7 +89,7 @@ class JobBrowseController extends Controller
                 'work_mode' => $workMode,
                 'experience_level' => $experienceLevel,
             ],
-            'aiMatches' => $aiMatches,
+            'matchSource' => $resume ? 'CV' : (empty($profile->skills) ? null : 'Profile'),
         ]);
     }
 
@@ -127,11 +123,11 @@ class JobBrowseController extends Controller
 
         $profile = $user->candidateProfile;
 
-        $resume = $profile?->resumes()->with('analysis')
-            ->orderByDesc('is_default')
-            ->latest()
+        $resume = $profile?->resumes()->with('analysis')->whereHas('analysis', fn ($q) => $q->where('status', 'completed'))
+            ->orderByDesc('is_default')->orderByDesc('created_at')->orderByDesc('id')
             ->first();
-        $aiMatch = $resume === null ? null : $this->analyses->matchDetails($resume, $job);
+        $aiMatch = $this->analyses->batchMatchDetails($resume, [$job], $profile->skills ?? [])[$job->id] ?? null;
+        $job->setAttribute('ai_match', $aiMatch);
 
         return Inertia::render('candidate/jobs/show', [
             'job' => $job,
@@ -144,7 +140,7 @@ class JobBrowseController extends Controller
             // The apply dialog preselects the first one, so the default resume
             // has to sort ahead of the rest.
             'resumes' => $profile === null ? [] : $profile->resumes()
-                ->orderByDesc('is_default')
+                ->orderByDesc('is_default')->orderByDesc('created_at')->orderByDesc('id')
                 ->latest()
                 ->latest('id')
                 ->get(),

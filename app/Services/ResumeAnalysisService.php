@@ -152,7 +152,7 @@ class ResumeAnalysisService
             'missing_skills' => $missing,
             'extra_skills' => array_slice($extra, 0, 10),
             'explanation' => $missing === []
-                ? __('Your analyzed resume covers every skill explicitly listed for this role.')
+                ? __('Your skills cover every requirement listed for this role.')
                 : __('Your strongest overlap is :skills. Build evidence for :missing next.', [
                     'skills' => $matched === [] ? __('no explicitly listed skills') : implode(', ', $matched),
                     'missing' => implode(', ', $missing),
@@ -161,20 +161,17 @@ class ResumeAnalysisService
     }
 
     /**
-     * Compute match details for multiple job postings at once against a single resume.
-     *
+     * @param  list<string>  $profileSkills
      * @param  iterable<JobPosting>  $jobs
      * @return array<int, array{score:int,matched_skills:list<string>,missing_skills:list<string>,extra_skills:list<string>,explanation:string}|null>
      */
-    public function batchMatchDetails(Resume $resume, iterable $jobs): array
+    public function batchMatchDetails(?Resume $resume, iterable $jobs, array $profileSkills = []): array
     {
-        $analysis = $resume->analysis;
-
-        if ($analysis?->status !== 'completed') {
+        $analysis = $resume?->analysis;
+        $candidateSkills = $this->normalizedSkills($analysis?->status === 'completed' ? ($analysis->extracted_skills ?? []) : $profileSkills);
+        if ($candidateSkills === [] && $analysis?->status !== 'completed') {
             return [];
         }
-
-        $candidateSkills = $this->normalizedSkills($analysis->extracted_skills);
         $results = [];
 
         foreach ($jobs as $job) {
@@ -197,7 +194,7 @@ class ResumeAnalysisService
                 'missing_skills' => $missing,
                 'extra_skills' => array_slice($extra, 0, 10),
                 'explanation' => $missing === []
-                    ? __('Your analyzed resume covers every skill explicitly listed for this role.')
+                    ? __('Your skills cover every requirement listed for this role.')
                     : __('Your strongest overlap is :skills. Build evidence for :missing next.', [
                         'skills' => $matched === [] ? __('no explicitly listed skills') : implode(', ', $matched),
                         'missing' => implode(', ', $missing),

@@ -40,6 +40,7 @@ type JobFilters = {
 };
 
 type JobsBrowseProps = {
+    matchSource: string | null;
     jobs: JobPostingWithCompany[];
     savedJobIds: number[];
     companies: FilterCompany[];
@@ -81,6 +82,7 @@ function queryFrom(filters: JobFilters): Record<string, string> {
 
 export default function JobsBrowse({
     jobs,
+    matchSource,
     savedJobIds,
     companies,
     filters,
@@ -141,9 +143,25 @@ export default function JobsBrowse({
             <PageTransition className="flex h-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Browse Jobs"
-                    description="Find the openings that match your profile"
+                    description={
+                        matchSource
+                            ? 'Skill match · ' +
+                              matchSource +
+                              ' · Best matches first'
+                            : 'Upload a CV or add profile skills to see your match percentages.'
+                    }
                 />
 
+                {!matchSource && (
+                    <div className="flex gap-4 text-sm font-medium text-primary">
+                        <a href="/candidate/resumes" className="underline">
+                            Upload CV
+                        </a>
+                        <a href="/candidate/profile" className="underline">
+                            Add skills
+                        </a>
+                    </div>
+                )}
                 <div className="flex flex-col gap-3">
                     <div className="relative w-full md:max-w-sm">
                         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

@@ -231,7 +231,34 @@ export default function ShowJob({
 
             <div className="flex h-full flex-1 flex-col gap-6 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                    <Heading title={job.title} description={job.company.name} />
+                    <div>
+                        <Heading
+                            title={job.title}
+                            description={job.company.name}
+                        />
+                        {job.ai_match && (
+                            <div className="mt-3 space-y-2 text-sm">
+                                <strong
+                                    className={
+                                        job.ai_match.score >= 80
+                                            ? 'text-green-600'
+                                            : job.ai_match.score >= 50
+                                              ? 'text-yellow-600'
+                                              : job.ai_match.score >= 20
+                                                ? 'text-orange-600'
+                                                : 'text-red-600'
+                                    }
+                                >
+                                    {job.ai_match.score}% Match ·{' '}
+                                    {job.ai_match.matched_skills.length} of{' '}
+                                    {job.ai_match.matched_skills.length +
+                                        job.ai_match.missing_skills.length}{' '}
+                                    skills
+                                </strong>
+                                <p>{job.ai_match.explanation}</p>
+                            </div>
+                        )}
+                    </div>
 
                     <div className="flex items-center gap-2">
                         <Button
