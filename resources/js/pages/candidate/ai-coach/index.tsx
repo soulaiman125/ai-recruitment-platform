@@ -34,7 +34,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { ask } from '@/routes/candidate/ai-coach';
 import { connectResources, readImage } from './attachments';
-type Message = { role: 'user' | 'assistant'; content: string };
+import Recorder, { Playback } from './recorder';
+import type { Clip } from './recorder';
+type Message = {
+    role: 'user' | 'assistant';
+    content: string;
+    recording?: Clip | null;
+};
 type Chat = { id: number; title: string };
 const prompts = [
     {
@@ -161,6 +167,74 @@ export default function AiCoachPage({ local }: { local: boolean }) {
             setError('Conversation unavailable.');
         } finally {
             setBusy('');
+        }
+    }
+    async function sendClip(
+        text: string,
+        file: File,
+        kind: Clip['kind'],
+    ): Promise<string | null> {
+        setBusy('Saving recording');
+        setError('');
+
+        try {
+            const form = new FormData();
+            form.append('recording', file);
+            form.append('kind', kind);
+
+            if (text.trim()) {
+                form.append('message', text.trim());
+            }
+
+            if (id) {
+                form.append('conversation_id', String(id));
+            }
+
+            const { data } = await axios.post(ask().url, form);
+            setId(data.conversation_id);
+            setMessages((m) => [
+                ...m,
+                {
+                    role: 'user',
+                    content:
+                        text.trim() ||
+                        (kind === 'audio' ? 'Voice note' : 'Video note'),
+                    recording: data.recording,
+                },
+                { role: 'assistant', content: data.answer },
+            ]);
+            setInput('');
+            clearAttachment();
+            await loadHistory();
+            requestAnimationFrame(() => end.current?.scrollIntoView());
+
+            return null;
+        } catch (e) {
+            if (axios.isAxiosError(e)) {
+                return (
+                    e.response?.data?.errors?.recording?.[0] ??
+                    e.response?.data?.errors?.message?.[0] ??
+                    (e.response?.status === 429
+                        ? 'Please wait a minute and retry.'
+                        : 'Could not save recording. Please retry.')
+                );
+            }
+
+            return 'Could not save recording.';
+        } finally {
+            setBusy('');
+        }
+    }
+    async function removeClip(clip: Clip) {
+        try {
+            await axios.delete('/candidate/ai-coach/recordings/' + clip.id);
+            setMessages((prev) =>
+                prev.map((m) =>
+                    m.recording?.id === clip.id ? { ...m, recording: null } : m,
+                ),
+            );
+        } catch {
+            setError('Could not delete recording. Please retry.');
         }
     }
     async function send(value: string) {
@@ -390,6 +464,14 @@ export default function AiCoachPage({ local }: { local: boolean }) {
                                             className="ml-auto w-fit max-w-[85%] rounded-2xl bg-muted px-4 py-3 text-sm [overflow-wrap:anywhere] whitespace-pre-wrap"
                                         >
                                             {m.content}
+                                            {m.recording && (
+                                                <Playback
+                                                    clip={m.recording}
+                                                    remove={() =>
+                                                        removeClip(m.recording!)
+                                                    }
+                                                />
+                                            )}
                                         </div>
                                     ) : (
                                         <div key={i} className="flex gap-3">
@@ -538,6 +620,11 @@ export default function AiCoachPage({ local }: { local: boolean }) {
                                         </DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
+                                <Recorder
+                                    busy={!!busy}
+                                    draft={input}
+                                    send={sendClip}
+                                />
                                 <span className="text-xs text-muted-foreground">
                                     {input.length}/1000
                                 </span>
@@ -553,7 +640,8 @@ export default function AiCoachPage({ local }: { local: boolean }) {
                             </div>
                         </form>
                         <p className="mt-2 text-center text-xs text-muted-foreground">
-                            Only the text you send is saved in your chat.
+                            Only text is analyzed. Recordings you send are saved
+                            privately.
                         </p>
                     </div>
                 </section>

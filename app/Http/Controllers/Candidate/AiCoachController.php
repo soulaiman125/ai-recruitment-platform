@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Candidate;
 
 use App\Http\Controllers\Controller;
-use App\Models\Conversation;
+use App\Models\CoachRecording;
 use App\Models\JobPosting;
 use App\Models\User;
 use App\Services\AI\AiProviderException;
@@ -13,8 +13,10 @@ use App\Services\LocalResumeReview;
 use App\Services\ResumeAnalysisService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -99,7 +101,7 @@ class AiCoachController extends Controller
 
         return response()->json([
             'conversation' => $chat->only('id', 'title'),
-            'messages' => $chat->messages()->latest('id')->paginate(50),
+            'messages' => $chat->messages()->with('recording:id,conversation_message_id,kind')->latest('id')->paginate(50),
         ]);
     }
 
@@ -111,11 +113,29 @@ class AiCoachController extends Controller
     public function ask(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'message' => ['required', 'string', 'max:1000'],
+            'message' => ['nullable', 'required_without:recording', 'string', 'max:1000'],
+            'recording' => ['nullable', 'file', 'max:4096', 'mimetypes:video/webm,audio/webm,video/mp4,audio/mp4,audio/x-m4a,audio/ogg,application/ogg'],
+            'kind' => ['required_with:recording', 'in:audio,video'],
             'conversation_id' => ['nullable', 'integer', 'min:1'],
         ]);
         $user = $request->user();
-        $message = $validated['message'];
+        $file = $request->file('recording');
+        $question = trim($validated['message'] ?? '');
+        $message = $question !== '' ? $question : (($validated['kind'] ?? '') === 'video' ? 'Video note' : 'Voice note');
+        $attachment = null;
+        if ($file) {
+            $format = match ($file->getMimeType()) {
+                'audio/webm','video/webm' => 'webm','audio/ogg','application/ogg' => 'ogg',default => 'mp4'
+            };
+            if (($format === 'ogg' || str_starts_with((string) $file->getMimeType(), 'audio/')) && $validated['kind'] === 'video') {
+                throw ValidationException::withMessages(['recording' => 'Choose a valid video.']);
+            }
+            $bytes = $file->get();
+            if ($bytes === false || $bytes === '') {
+                throw ValidationException::withMessages(['recording' => 'Recording unavailable. Please record again.']);
+            }
+            $attachment = ['user_id' => $user->id, 'kind' => $validated['kind'], 'format' => $format, 'payload' => Crypt::encryptString($bytes)];
+        }
         $chat = isset($validated['conversation_id'])
             ? $this->conversationService->getOrCreate($user, $validated['conversation_id'])
             : null;
@@ -123,23 +143,30 @@ class AiCoachController extends Controller
             ->map(fn ($row) => $row->role.': '.mb_substr($row->content, 0, 1500))->implode("\n");
 
         try {
-            $answer = $this->local() ? $this->guide($user, $message) : $this->chatService->ask($message, $history ?? '');
+            $answer = $question === '' ? 'Recording saved. Add a question or dictate text for feedback. I only review text.' : ($this->local() ? $this->guide($user, $message) : $this->chatService->ask($message, $history ?? ''));
         } catch (AiProviderException) {
             return response()->json(['message' => 'AI coach is temporarily unavailable.'], 503);
         }
 
-        $conversation = DB::transaction(function () use ($chat, $user, $message, $answer): Conversation {
+        [$conversation,$media] = DB::transaction(function () use ($chat, $user, $message, $answer, $attachment): array {
+            if ($attachment) {
+                User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+                if (CoachRecording::where('user_id', $user->id)->count() >= 5) {
+                    throw ValidationException::withMessages(['recording' => 'Five recordings saved. Remove an older recording before sending another.']);
+                }
+            }
             $conversation = $chat ?? $this->conversationService->getOrCreate($user);
             if ($conversation->title === 'New Chat') {
                 $conversation->update(['title' => Str::limit(Str::squish($message), 52)]);
             }
-            $this->conversationService->addUserMessage($conversation, $message);
+            $entry = $this->conversationService->addUserMessage($conversation, $message);
+            $media = $attachment ? $entry->recording()->create($attachment)->only(['id', 'kind']) : null;
             $this->conversationService->addAssistantMessage($conversation, $answer);
             $conversation->touch();
 
-            return $conversation;
+            return [$conversation, $media];
         });
 
-        return response()->json(['conversation_id' => $conversation->id, 'answer' => $answer]);
+        return response()->json(['conversation_id' => $conversation->id, 'answer' => $answer, 'recording' => $media]);
     }
 }

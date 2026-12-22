@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ConversationMessage extends Model
 {
@@ -12,6 +13,12 @@ class ConversationMessage extends Model
         'role',
         'content',
     ];
+
+    /** @return HasOne<CoachRecording, $this> */
+    public function recording(): HasOne
+    {
+        return $this->hasOne(CoachRecording::class);
+    }
 
     /** @return BelongsTo<Conversation, $this> */
     public function conversation(): BelongsTo

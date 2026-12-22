@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\CoachRecording;
 use App\Models\User;
 use App\Services\AI\AiProvider;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -73,5 +75,34 @@ class AiWorkflowTest extends TestCase
         $this->assertDatabaseCount('conversation_messages', 4);
         $this->postJson(route('candidate.ai-coach.conversations.create'))->assertCreated();
         Http::assertSentCount(3);
+    }
+
+    public function test_recordings_are_private_encrypted_seekable_and_limited(): void
+    {
+        config(['services.ai_provider' => 'gemini', 'services.gemini.key' => null]);
+        $owner = $this->candidate();
+        $other = $this->candidate();
+        $this->actingAs($owner);
+        $url = route('candidate.ai-coach.ask');
+        $bytes = "\x1a\x45\xdf\xa3".str_repeat('private', 30);
+        $clip = fn () => UploadedFile::fake()->createWithContent('note.webm', $bytes)->mimeType('video/webm');
+        $this->postJson($url, ['kind' => 'video', 'recording' => UploadedFile::fake()->create('bad.txt', 1, 'text/plain')])->assertUnprocessable();
+        $response = $this->postJson($url, ['kind' => 'audio', 'recording' => $clip()])->assertOk()->assertJsonPath('recording.kind', 'audio');
+        $id = $response->json('recording.id');
+        $path = route('candidate.ai-coach.recordings.show', $id);
+        $this->assertStringNotContainsString('private', CoachRecording::findOrFail($id)->payload);
+        $this->getJson(route('candidate.ai-coach.conversations.show', $response->json('conversation_id')))->assertOk()->assertJsonFragment(['kind' => 'audio'])->assertDontSee('payload');
+        $this->get($path)->assertOk()->assertContent($bytes);
+        $this->get($path, ['Range' => 'bytes=4-10'])->assertStatus(206)->assertContent('private');
+        $this->actingAs($other)->get($path)->assertNotFound();
+        $this->deleteJson($path)->assertNotFound();
+        $this->actingAs($owner);
+        for ($i = 0; $i < 4; $i++) {
+            $this->postJson($url, ['kind' => 'video', 'recording' => $clip(), 'message' => 'CV advice'])->assertOk();
+        }
+        $this->postJson($url, ['kind' => 'video', 'recording' => $clip()])->assertUnprocessable();
+        $this->deleteJson($path)->assertNoContent();
+        $this->get($path)->assertNotFound();
+        $this->postJson($url, ['kind' => 'audio', 'recording' => $clip()])->assertOk();
     }
 }

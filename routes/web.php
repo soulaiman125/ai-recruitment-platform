@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\JobPostingController as AdminJobPostingController
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Candidate\AiCoachController;
 use App\Http\Controllers\Candidate\ApplicationController;
+use App\Http\Controllers\Candidate\CoachRecordingController;
 use App\Http\Controllers\Candidate\DashboardController as CandidateDashboard;
 use App\Http\Controllers\Candidate\InterviewController as CandidateInterviewController;
 use App\Http\Controllers\Candidate\JobBrowseController;
@@ -110,6 +111,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('resumes/{resume}', [ResumeController::class, 'destroy'])->name('resumes.destroy');
 
         Route::get('ai-coach', [AiCoachController::class, 'index'])->name('ai-coach.index');
+        Route::get('ai-coach/recordings/{recording}', [CoachRecordingController::class, 'show'])->whereNumber('recording')->middleware('throttle:120,1')->name('ai-coach.recordings.show');
+        Route::delete('ai-coach/recordings/{recording}', [CoachRecordingController::class, 'destroy'])->whereNumber('recording')->name('ai-coach.recordings.destroy');
         Route::post('ai-coach/ask', [AiCoachController::class, 'ask'])->middleware('throttle:15,1')->name('ai-coach.ask');
         Route::get('ai-coach/conversations', [AiCoachController::class, 'conversations'])
             ->name('ai-coach.conversations');
