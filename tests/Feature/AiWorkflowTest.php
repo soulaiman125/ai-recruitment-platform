@@ -105,4 +105,29 @@ class AiWorkflowTest extends TestCase
         $this->get($path)->assertNotFound();
         $this->postJson($url, ['kind' => 'audio', 'recording' => $clip()])->assertOk();
     }
+
+    public function test_chat_management_is_private_and_deleting_cascades(): void
+    {
+        $owner = $this->candidate();
+        $other = $this->candidate();
+        $list = route('candidate.ai-coach.conversations');
+        $this->actingAs($owner);
+        $id = $this->postJson(route('candidate.ai-coach.ask'), ['kind' => 'audio', 'recording' => UploadedFile::fake()->createWithContent('note.webm', 'fixture')->mimeType('audio/webm')])->assertOk()->json('conversation_id');
+        $path = $list.'/'.$id;
+        $owner->conversations()->create(['title' => 'Other']);
+        $this->actingAs($other)->patchJson($path, ['is_pinned' => true])->assertNotFound();
+        $this->deleteJson($path)->assertNotFound();
+        $this->actingAs($owner)->patchJson($path, ['title' => ' '])->assertUnprocessable();
+        $this->patchJson($path, ['title' => 'Interview', 'is_pinned' => true])->assertOk();
+        $this->getJson($list)->assertJsonPath('data.0.title', 'Interview');
+        $this->patchJson($path, ['is_archived' => true])->assertOk();
+        $this->getJson($list)->assertJsonCount(1, 'data');
+        $this->getJson($list.'?archived=1')->assertJsonPath('data.0.id', $id);
+        $this->patchJson($path, ['is_archived' => false, 'is_pinned' => false])->assertOk();
+        $this->getJson($list)->assertJsonCount(2, 'data');
+        $this->deleteJson($path)->assertNoContent();
+        $this->assertDatabaseMissing('conversation_messages', ['conversation_id' => $id]);
+        $this->assertDatabaseCount('coach_recordings', 0);
+        $this->getJson($path)->assertNotFound();
+    }
 }

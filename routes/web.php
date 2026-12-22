@@ -120,6 +120,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('ai-coach/conversations/{conversation}', [AiCoachController::class, 'showConversation'])
             ->whereNumber('conversation')->name('ai-coach.conversations.show');
 
+        Route::patch('ai-coach/conversations/{conversation}', [AiCoachController::class, 'organize'])->whereNumber('conversation')->name('ai-coach.conversations.update');
+        Route::delete('ai-coach/conversations/{conversation}', [AiCoachController::class, 'destroyConversation'])->whereNumber('conversation')->name('ai-coach.conversations.delete');
         Route::post('ai-coach/conversations', [AiCoachController::class, 'createConversation'])
             ->middleware('throttle:15,1')->name('ai-coach.conversations.create');
     });

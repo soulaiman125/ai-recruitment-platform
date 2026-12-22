@@ -92,7 +92,23 @@ class AiCoachController extends Controller
     public function conversations(Request $request): JsonResponse
     {
         return response()->json($request->user()->conversations()
-            ->latest('updated_at')->orderByDesc('id')->paginate(25, ['id', 'title', 'updated_at']));
+            ->where('is_archived', $request->boolean('archived'))->orderByDesc('is_pinned')->latest('updated_at')->orderByDesc('id')->paginate(25, ['id', 'title', 'is_pinned', 'updated_at']));
+    }
+
+    public function organize(Request $request, int $conversation): JsonResponse
+    {
+        $chat = $this->conversationService->getOrCreate($request->user(), $conversation);
+        $fields = $request->validate(['is_pinned' => ['sometimes', 'boolean'], 'is_archived' => ['sometimes', 'boolean'], 'title' => ['sometimes', 'required', 'string', 'max:80']]);
+        $chat->forceFill($fields)->save();
+
+        return response()->json($chat->only('id', 'title', 'is_archived', 'is_pinned'));
+    }
+
+    public function destroyConversation(Request $request, int $conversation): JsonResponse
+    {
+        $this->conversationService->getOrCreate($request->user(), $conversation)->delete();
+
+        return response()->json(null, 204);
     }
 
     public function showConversation(Request $request, int $conversation): JsonResponse

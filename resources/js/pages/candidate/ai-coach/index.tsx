@@ -1,7 +1,6 @@
 import { Head } from '@inertiajs/react';
 import axios from 'axios';
 import {
-    ArrowUp,
     ArrowUpRight,
     BriefcaseBusiness,
     FileText,
@@ -9,6 +8,13 @@ import {
     ImagePlus,
     Loader2,
     MessagesSquare,
+    Ellipsis,
+    Archive,
+    ArchiveRestore,
+    Pin,
+    PinOff,
+    Trash2,
+    Pencil,
     Mic,
     Plus,
     Plug,
@@ -41,7 +47,7 @@ type Message = {
     content: string;
     recording?: Clip | null;
 };
-type Chat = { id: number; title: string };
+type Chat = { id: number; title: string; is_pinned: boolean };
 const prompts = [
     {
         title: 'Review my CV',
@@ -101,9 +107,61 @@ export default function AiCoachPage({ local }: { local: boolean }) {
         },
         [server],
     );
-    async function loadHistory(n = 1) {
+    const [archived, setArchived] = useState(false),
+        [edit, setEdit] = useState<{
+            chat: Chat;
+            action: 'delete' | 'rename';
+        } | null>(null),
+        [title, setTitle] = useState('');
+    const request = useRef(0);
+    async function manage(
+        c: Chat,
+        change:
+            | { title?: string; is_archived?: boolean; is_pinned?: boolean }
+            | 'delete',
+    ) {
+        setBusy('Updating chat');
+        setError('');
+
         try {
-            const { data } = await axios.get(chats, { params: { page: n } });
+            const url = chats + '/' + c.id;
+
+            if (change === 'delete') {
+await axios.delete(url);
+} else {
+await axios.patch(url, change);
+}
+
+            if (
+                c.id === id &&
+                (change === 'delete' || change.is_archived === true)
+            ) {
+start();
+}
+
+            setEdit(null);
+            await loadHistory();
+        } catch {
+            setEdit(null);
+            setPanel(false);
+            setError('Unable to update this chat. Please try again.');
+        } finally {
+            setBusy('');
+        }
+    }
+    async function loadHistory(n = 1, archive = archived) {
+        const token = ++request.current;
+
+        try {
+            const { data } = await axios.get(chats, {
+                params: { page: n, archived: Number(archive) },
+            });
+
+            if (token !== request.current) {
+return;
+}
+
+            setArchived(archive);
             setHistory((prev) =>
                 n === 1 ? data.data : [...prev, ...data.data],
             );
@@ -115,9 +173,14 @@ export default function AiCoachPage({ local }: { local: boolean }) {
     }
     useEffect(() => {
         const controller = new AbortController();
+        const token = ++request.current;
         axios
             .get(chats, { signal: controller.signal })
             .then(({ data }) => {
+                if (token !== request.current) {
+return;
+}
+
                 setHistory(data.data);
                 setMore(!!data.next_page_url);
             })
@@ -317,29 +380,111 @@ export default function AiCoachPage({ local }: { local: boolean }) {
             >
                 <SquarePen /> New chat
             </Button>
-            <p className="px-2 pt-4 text-xs font-medium text-muted-foreground">
-                Recent chats
-            </p>
+            <div className="mt-3 flex rounded-xl bg-muted p-1">
+                {[false, true].map((a) => (
+                    <button
+                        key={String(a)}
+                        aria-pressed={archived === a}
+                        className={
+                            'flex-1 rounded-lg py-1.5 text-xs font-medium ' +
+                            (archived === a
+                                ? 'bg-background shadow-sm'
+                                : 'text-muted-foreground')
+                        }
+                        disabled={!!busy}
+                        onClick={() => loadHistory(1, a)}
+                    >
+                        {a ? 'Archived' : 'Chats'}
+                    </button>
+                ))}
+            </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
                 {history.length === 0 && (
                     <p className="p-2 text-sm text-muted-foreground">
-                        Your conversations will appear here.
+                        {archived
+                            ? 'No archived chats.'
+                            : 'Your conversations will appear here.'}
                     </p>
                 )}
                 {history.map((c) => (
-                    <button
-                        type="button"
-                        disabled={!!busy}
+                    <div
                         key={c.id}
+                        data-chat={c.id}
                         className={
-                            'flex w-full items-center gap-2 rounded-lg px-2 py-2.5 text-left text-sm hover:bg-muted ' +
+                            'flex items-center rounded-xl hover:bg-muted ' +
                             (id === c.id ? 'bg-muted font-medium' : '')
                         }
-                        onClick={() => openChat(c.id)}
                     >
-                        <MessagesSquare className="size-4 shrink-0 text-muted-foreground" />
-                        <span className="truncate">{c.title}</span>
-                    </button>
+                        <button
+                            type="button"
+                            disabled={!!busy}
+                            className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2.5 text-left text-sm"
+                            onClick={() => openChat(c.id)}
+                        >
+                            {c.is_pinned ? (
+                                <Pin
+                                    aria-label="Pinned"
+                                    className="size-4 shrink-0 text-violet-600"
+                                />
+                            ) : (
+                                <MessagesSquare className="size-4 shrink-0 text-muted-foreground" />
+                            )}
+                            <span className="truncate">{c.title}</span>
+                        </button>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    disabled={!!busy}
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8 shrink-0 rounded-full"
+                                    aria-label={'Options for ' + c.title}
+                                >
+                                    <Ellipsis />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                    onSelect={() =>
+                                        manage(c, { is_pinned: !c.is_pinned })
+                                    }
+                                >
+                                    {c.is_pinned ? <PinOff /> : <Pin />}
+                                    {c.is_pinned ? 'Unpin' : 'Pin'}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onSelect={() => {
+                                        setTitle(c.title);
+                                        setEdit({ chat: c, action: 'rename' });
+                                    }}
+                                >
+                                    <Pencil />
+                                    Rename
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onSelect={() =>
+                                        manage(c, { is_archived: !archived })
+                                    }
+                                >
+                                    {archived ? (
+                                        <ArchiveRestore />
+                                    ) : (
+                                        <Archive />
+                                    )}
+                                    {archived ? 'Restore' : 'Archive'}
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    className="text-red-600 focus:text-red-600"
+                                    onSelect={() =>
+                                        setEdit({ chat: c, action: 'delete' })
+                                    }
+                                >
+                                    <Trash2 />
+                                    Delete
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
                 ))}
                 {more && (
                     <Button
@@ -356,6 +501,83 @@ export default function AiCoachPage({ local }: { local: boolean }) {
     return (
         <>
             <Head title="AI Career Coach" />
+            <Dialog
+                open={!!edit}
+                onOpenChange={(v) => {
+                    if (!v && !busy) {
+setEdit(null);
+}
+                }}
+            >
+                <DialogContent className="max-w-sm">
+                    <DialogTitle>
+                        {edit?.action === 'delete'
+                            ? 'Delete chat?'
+                            : 'Rename chat'}
+                    </DialogTitle>
+                    <DialogDescription>
+                        {edit?.action === 'delete'
+                            ? 'This permanently deletes “' +
+                              edit.chat.title +
+                              '” and all its recordings.'
+                            : 'Choose a name for this conversation.'}
+                    </DialogDescription>
+                    {edit && (
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+
+                                if (!busy) {
+manage(
+                                        edit.chat,
+                                        edit.action === 'delete'
+                                            ? 'delete'
+                                            : { title: title.trim() },
+                                    );
+}
+                            }}
+                        >
+                            {edit.action === 'rename' && (
+                                <input
+                                    aria-label="Chat name"
+                                    required
+                                    maxLength={80}
+                                    className="mb-4 w-full rounded-lg border p-2"
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                />
+                            )}
+                            <div className="flex justify-end gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={!!busy}
+                                    onClick={() => setEdit(null)}
+                                >
+                                    Cancel
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    variant={
+                                        edit.action === 'delete'
+                                            ? 'destructive'
+                                            : 'default'
+                                    }
+                                    disabled={
+                                        !!busy ||
+                                        (edit.action === 'rename' &&
+                                            !title.trim())
+                                    }
+                                >
+                                    {edit.action === 'delete'
+                                        ? 'Delete chat'
+                                        : 'Save'}
+                                </Button>
+                            </div>
+                        </form>
+                    )}
+                </DialogContent>
+            </Dialog>
             <div className="relative flex h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0">
                 <aside className="hidden w-56 shrink-0 border-r bg-muted/25 xl:block">
                     {list}
@@ -513,7 +735,7 @@ export default function AiCoachPage({ local }: { local: boolean }) {
                             </p>
                         )}
                         <form
-                            className="rounded-3xl border bg-background p-3 shadow-sm focus-within:border-violet-400"
+                            className="rounded-[28px] border bg-background p-2 shadow-[0_3px_18px_#0000000d] focus-within:border-violet-400"
                             onSubmit={(e) => {
                                 e.preventDefault();
                                 send(input);
@@ -544,105 +766,98 @@ export default function AiCoachPage({ local }: { local: boolean }) {
                                     </button>
                                 </div>
                             )}
-                            <textarea
-                                ref={box}
-                                rows={2}
-                                aria-label="Message Career Coach"
-                                placeholder="Ask about your CV or paste a job description…"
-                                value={input}
-                                maxLength={1000}
-                                disabled={!!busy}
-                                className="w-full resize-none px-2 py-1 text-sm outline-none"
-                                onChange={(e) => setInput(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (
-                                        e.key === 'Enter' &&
-                                        !e.shiftKey &&
-                                        !e.nativeEvent.isComposing
-                                    ) {
-                                        e.preventDefault();
-                                        send(input);
-                                    }
-                                }}
-                            />
-                            <div className="flex items-center gap-2">
-                                <input
-                                    hidden
-                                    type="file"
-                                    accept="image/png,image/jpeg,image/webp"
-                                    ref={file}
-                                    onChange={(e) => {
-                                        const f = e.target.files?.[0];
+                            <Recorder
+                                key={id ?? 'new'}
+                                busy={!!busy}
+                                draft={input}
+                                send={sendClip}
+                            >
+                                {(settings) => (
+                                    <>
+                                        <input
+                                            hidden
+                                            type="file"
+                                            accept="image/png,image/jpeg,image/webp"
+                                            ref={file}
+                                            onChange={(e) => {
+                                                const f = e.target.files?.[0];
 
-                                        if (f) {
-                                            upload(f);
-                                        }
+                                                if (f) {
+                                                    upload(f);
+                                                }
 
-                                        e.target.value = '';
-                                    }}
-                                />
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <Button
-                                            type="button"
+                                                e.target.value = '';
+                                            }}
+                                        />
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button
+                                                    type="button"
+                                                    disabled={!!busy}
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="rounded-full"
+                                                    aria-label="Add context"
+                                                >
+                                                    <Plus />
+                                                </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent
+                                                align="start"
+                                                side="top"
+                                            >
+                                                <DropdownMenuItem
+                                                    onSelect={() =>
+                                                        file.current?.click()
+                                                    }
+                                                >
+                                                    <ImagePlus />
+                                                    Read text from image
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem asChild>
+                                                    <a href="/candidate/resumes">
+                                                        <FileText />
+                                                        Upload CV
+                                                    </a>
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    onSelect={() =>
+                                                        setDialog(true)
+                                                    }
+                                                >
+                                                    <Plug />
+                                                    Connect local MCP
+                                                </DropdownMenuItem>
+                                                {settings}
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                        <textarea
+                                            ref={box}
+                                            rows={1}
+                                            aria-label="Message Career Coach"
+                                            placeholder="Ask Career Coach…"
+                                            value={input}
+                                            maxLength={1000}
                                             disabled={!!busy}
-                                            variant="outline"
-                                            size="icon"
-                                            className="rounded-full"
-                                            aria-label="Add context"
-                                        >
-                                            <Plus />
-                                        </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent
-                                        align="start"
-                                        side="top"
-                                    >
-                                        <DropdownMenuItem
-                                            onSelect={() =>
-                                                file.current?.click()
+                                            className="[field-sizing:content] max-h-32 min-w-0 flex-1 resize-none bg-transparent py-2 text-base outline-none"
+                                            onChange={(e) =>
+                                                setInput(e.target.value)
                                             }
-                                        >
-                                            <ImagePlus />
-                                            Read text from image
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem asChild>
-                                            <a href="/candidate/resumes">
-                                                <FileText />
-                                                Upload CV
-                                            </a>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem
-                                            onSelect={() => setDialog(true)}
-                                        >
-                                            <Plug />
-                                            Connect local MCP
-                                        </DropdownMenuItem>
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                                <Recorder
-                                    busy={!!busy}
-                                    draft={input}
-                                    send={sendClip}
-                                />
-                                <span className="text-xs text-muted-foreground">
-                                    {input.length}/1000
-                                </span>
-                                <Button
-                                    size="icon"
-                                    aria-label="Send message"
-                                    type="submit"
-                                    disabled={!!busy || !input.trim()}
-                                    className="ml-auto rounded-full bg-violet-700 text-white hover:bg-violet-800"
-                                >
-                                    <ArrowUp />
-                                </Button>
-                            </div>
+                                            onKeyDown={(e) => {
+                                                if (
+                                                    e.key === 'Enter' &&
+                                                    !e.shiftKey &&
+                                                    !e.nativeEvent.isComposing
+                                                ) {
+                                                    e.preventDefault();
+                                                    send(input);
+                                                }
+                                            }}
+                                        />
+                                    </>
+                                )}
+                            </Recorder>
                         </form>
-                        <p className="mt-2 text-center text-xs text-muted-foreground">
-                            Only text is analyzed. Recordings you send are saved
-                            privately.
-                        </p>
                     </div>
                 </section>
             </div>

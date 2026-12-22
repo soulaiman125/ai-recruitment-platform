@@ -1,12 +1,19 @@
-import { Mic, Video, Square, Send, RotateCcw, Trash2 } from 'lucide-react';
+import {
+    Mic,
+    Video,
+    Square,
+    ArrowUp,
+    X,
+    Languages,
+    RotateCcw,
+    Trash2,
+} from 'lucide-react';
 import { useRef, useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-} from '@/components/ui/dialog';
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
 
 type Kind = 'audio' | 'video';
 export type Clip = { id: number; kind: Kind };
@@ -88,11 +95,17 @@ export function Playback({ clip, remove }: { clip: Clip; remove: () => void }) {
     );
 }
 type RecorderProps = {
+    children: (settings: React.ReactNode) => React.ReactNode;
     busy: boolean;
     draft: string;
     send: (text: string, file: File, kind: Kind) => Promise<string | null>;
 };
-export default function Recorder({ busy, draft, send }: RecorderProps) {
+export default function Recorder({
+    busy,
+    draft,
+    send,
+    children,
+}: RecorderProps) {
     const [kind, setKind] = useState<Kind | null>(null),
         [stage, setStage] = useState<
             'ready' | 'waiting' | 'recording' | 'review'
@@ -108,7 +121,11 @@ export default function Recorder({ busy, draft, send }: RecorderProps) {
         timer = useRef<number | undefined>(undefined),
         camera = useRef<HTMLVideoElement>(null),
         session = useRef(0);
+    const meter = useRef<HTMLCanvasElement>(null);
+    const cleanup = useRef<() => void>(() => {});
     const release = useCallback(() => {
+        cleanup.current();
+        cleanup.current = () => {};
         window.clearInterval(timer.current);
         stream.current?.getTracks().forEach((t) => t.stop());
         stream.current = null;
@@ -146,7 +163,6 @@ export default function Recorder({ busy, draft, send }: RecorderProps) {
         setClip(null);
         setError('');
         setNote(draft);
-        setLanguage('');
     }
     function stop() {
         if (rec.current?.state === 'recording') {
@@ -154,7 +170,9 @@ export default function Recorder({ busy, draft, send }: RecorderProps) {
             release();
         }
     }
-    async function begin() {
+    async function begin(kind: Kind) {
+        reset(kind);
+
         if (!kind) {
             return;
         }
@@ -256,6 +274,7 @@ export default function Recorder({ busy, draft, send }: RecorderProps) {
                 setStage('review');
             };
             recorder.start();
+            cleanup.current = drawSound(source, meter);
             setStage('recording');
             const start = Date.now();
             timer.current = window.setInterval(() => {
@@ -323,183 +342,267 @@ export default function Recorder({ busy, draft, send }: RecorderProps) {
         }
     }
 
-    return (
+    const settings = (
         <>
-            {(['audio', 'video'] as const).map((k) => (
-                <Button
-                    key={k}
-                    type="button"
-                    disabled={busy}
-                    variant="outline"
-                    size="icon"
-                    className="rounded-full"
-                    aria-label={k === 'audio' ? 'Voice note' : 'Video note'}
-                    title={k === 'audio' ? 'Voice note' : 'Video note'}
-                    onClick={() => reset(k)}
-                >
-                    {k === 'audio' ? <Mic /> : <Video />}
-                </Button>
+            <DropdownMenuSeparator />
+            <div className="max-w-56 px-2 py-1 text-xs text-muted-foreground">
+                Dictation · Your browser may send audio to its speech service.
+            </div>
+            {[
+                ['', 'Off'],
+                ['ar-MA', 'العربية (المغرب)'],
+                ['fr-FR', 'Français'],
+                ['en-US', 'English'],
+            ].map(([code, label]) => (
+                <DropdownMenuItem key={code} onSelect={() => setLanguage(code)}>
+                    <Languages />
+                    {label}
+                    {language === code ? ' ✓' : ''}
+                </DropdownMenuItem>
             ))}
-            <Dialog
-                open={!!kind}
-                onOpenChange={(open) => {
-                    if (!open && !busy) {
-                        reset(null);
-                    }
-                }}
-            >
-                <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-md">
-                    <DialogTitle>
-                        {kind === 'audio' ? 'Voice note' : 'Video note'}
-                    </DialogTitle>
-                    <DialogDescription>
-                        Up to 30 seconds · 4 MB. Review before sending. Your
-                        chat can hold five recordings across conversations.
-                    </DialogDescription>
-                    {stage === 'ready' && (
-                        <label className="grid gap-2 text-sm">
-                            Dictation
-                            <select
-                                className="rounded-lg border bg-background p-2"
-                                value={language}
-                                onChange={(e) => setLanguage(e.target.value)}
-                            >
-                                <option value="">Off · recording only</option>
-                                {kind && speech() && (
-                                    <>
-                                        <option value="ar-MA">
-                                            العربية (المغرب)
-                                        </option>
-                                        <option value="fr-FR">Français</option>
-                                        <option value="en-US">English</option>
-                                    </>
-                                )}
-                            </select>
-                            {language && (
-                                <span className="text-xs text-muted-foreground">
-                                    Your browser may send speech to its
-                                    recognition provider during recording.
-                                </span>
-                            )}
-                        </label>
+        </>
+    );
+    const round = 'shrink-0 rounded-full';
+    const action =
+        round + ' bg-foreground text-background hover:bg-foreground/85';
+    const cancel = (
+        <Button
+            type="button"
+            disabled={busy}
+            size="icon"
+            variant="ghost"
+            className={round}
+            aria-label="Cancel recording"
+            title="Cancel"
+            onClick={() => reset(null)}
+        >
+            <X />
+        </Button>
+    );
+    const active = stage === 'waiting' || stage === 'recording';
+
+    return (
+        <div
+            onKeyDown={(e) => {
+                if (e.key === 'Escape' && !busy) {
+                    reset(null);
+                }
+            }}
+        >
+            {stage === 'ready' && (
+                <div className="flex items-end gap-0.5 sm:gap-2">
+                    {children(settings)}
+                    {draft.length >= 900 && (
+                        <span className="self-center text-xs text-muted-foreground">
+                            {1000 - draft.length}
+                        </span>
                     )}
-                    {kind === 'video' && !clip && (
+                    <Button
+                        type="button"
+                        disabled={busy}
+                        variant="ghost"
+                        size="icon"
+                        className={round}
+                        aria-label="Video note"
+                        title="Record video"
+                        onClick={() => begin('video')}
+                    >
+                        <Video className="size-5" />
+                    </Button>
+                    <Button
+                        type="button"
+                        disabled={busy}
+                        size="icon"
+                        variant={draft.trim() ? 'ghost' : 'default'}
+                        className={draft.trim() ? round : action}
+                        aria-label="Voice note"
+                        title="Record voice"
+                        onClick={() => begin('audio')}
+                    >
+                        <Mic className="size-5" />
+                    </Button>
+                    {draft.trim() && (
+                        <Button
+                            type="submit"
+                            className={action}
+                            disabled={busy}
+                            size="icon"
+                            aria-label="Send message"
+                        >
+                            <ArrowUp />
+                        </Button>
+                    )}
+                </div>
+            )}
+            {active && (
+                <>
+                    {kind === 'video' && (
                         <video
-                            className={
-                                stage === 'recording'
-                                    ? 'max-h-[32dvh] w-full rounded-xl bg-black'
-                                    : 'hidden'
-                            }
                             ref={camera}
+                            muted
                             autoPlay
                             playsInline
-                            muted
+                            className="mx-auto mb-2 max-h-[25dvh] rounded-2xl bg-black"
                         />
                     )}
-                    {stage === 'waiting' && (
-                        <p role="status">Waiting for device permission…</p>
-                    )}
-                    {stage === 'recording' && (
-                        <div className="flex items-center gap-3">
-                            <span className="size-3 animate-pulse rounded-full bg-red-600" />
-                            <span className="tabular-nums">
-                                0:{String(seconds).padStart(2, '0')} / 0:30
+                    <div className="flex items-center gap-3">
+                        {cancel}
+                        {stage === 'waiting' ? (
+                            <span role="status" className="text-sm">
+                                Waiting for permission…
                             </span>
-                            <progress
-                                className="min-w-0 flex-1 accent-violet-600"
-                                value={seconds}
-                                max={30}
-                            />
-                        </div>
-                    )}
-                    {clip && kind && (
-                        <div className="flex justify-center">
-                            {player(kind, clip.url)}
-                        </div>
-                    )}
-                    {stage === 'review' && (
-                        <label className="grid gap-2 text-sm">
-                            Question or transcript
-                            <textarea
-                                className="w-full rounded-xl border p-3"
-                                value={note}
-                                rows={3}
-                                maxLength={1000}
-                                disabled={busy}
-                                onChange={(e) => setNote(e.target.value)}
-                                placeholder="Optional · the coach responds to text only"
-                            />
-                            <span className="text-xs text-muted-foreground">
-                                Only text is analyzed. Sending saves the
-                                recording privately in your chat.
-                            </span>
-                        </label>
-                    )}
-                    {error && (
-                        <p role="alert" className="text-sm text-red-600">
-                            {error}
-                        </p>
-                    )}
-                    <div className="flex flex-wrap justify-end gap-2">
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            disabled={busy}
-                            onClick={() => reset(null)}
-                        >
-                            Cancel
-                        </Button>
-                        {stage === 'ready' && (
-                            <Button type="button" onClick={begin}>
-                                Start recording
-                            </Button>
-                        )}
-                        {stage === 'recording' && (
-                            <Button
-                                variant="destructive"
-                                type="button"
-                                onClick={stop}
-                            >
-                                <Square />
-                                Stop
-                            </Button>
-                        )}
-                        {clip && kind && (
+                        ) : (
                             <>
+                                <span className="size-2 rounded-full bg-red-500 motion-safe:animate-pulse" />
+                                <span className="text-sm tabular-nums">
+                                    0:{String(seconds).padStart(2, '0')}{' '}
+                                    <span className="text-muted-foreground">
+                                        / 0:30
+                                    </span>
+                                </span>
+                                <canvas
+                                    ref={meter}
+                                    aria-hidden
+                                    width={600}
+                                    height={60}
+                                    className="h-8 min-w-0 flex-1 text-violet-500"
+                                />
                                 <Button
+                                    aria-label="Stop"
+                                    title="Stop and review"
+                                    className={action}
                                     type="button"
-                                    variant="outline"
-                                    disabled={busy}
-                                    onClick={() => reset(kind)}
+                                    size="icon"
+                                    onClick={stop}
                                 >
-                                    <RotateCcw />
-                                    Retake
-                                </Button>
-                                <Button
-                                    type="button"
-                                    disabled={busy}
-                                    onClick={async () => {
-                                        const failure = await send(
-                                            note,
-                                            clip.file,
-                                            kind,
-                                        );
-
-                                        if (failure) {
-                                            setError(failure);
-                                        } else {
-                                            reset(null);
-                                        }
-                                    }}
-                                >
-                                    <Send />
-                                    {busy ? 'Sending…' : 'Send note'}
+                                    <Square className="size-3 fill-current" />
                                 </Button>
                             </>
                         )}
                     </div>
-                </DialogContent>
-            </Dialog>
-        </>
+                </>
+            )}
+            {clip && kind && (
+                <div className="space-y-2 px-1">
+                    <div className="flex items-center gap-1">
+                        {cancel}
+                        <div className="grid min-w-0 flex-1 justify-items-center [&_audio]:h-10 [&_audio]:w-full [&_audio]:min-w-0 [&_video]:max-h-[24dvh]">
+                            {player(kind, clip.url)}
+                        </div>
+                        <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            className={round}
+                            disabled={busy}
+                            title="Retake"
+                            aria-label="Retake"
+                            onClick={() => begin(kind)}
+                        >
+                            <RotateCcw />
+                        </Button>
+                    </div>
+                    <div className="flex items-end gap-2">
+                        <textarea
+                            rows={1}
+                            aria-label="Question or transcript"
+                            placeholder="Add a question…"
+                            maxLength={1000}
+                            disabled={busy}
+                            value={note}
+                            onChange={(e) => setNote(e.target.value)}
+                            className="[field-sizing:content] max-h-24 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 outline-none"
+                        />
+                        <Button
+                            type="button"
+                            disabled={busy}
+                            size="icon"
+                            className={action}
+                            title="Send note"
+                            aria-label="Send note"
+                            onClick={async () => {
+                                const failure = await send(
+                                    note,
+                                    clip.file,
+                                    kind,
+                                );
+
+                                if (failure) {
+                                    setError(failure);
+                                } else {
+                                    reset(null);
+                                }
+                            }}
+                        >
+                            <ArrowUp />
+                        </Button>
+                    </div>
+                    <p className="px-2 pb-1 text-xs text-muted-foreground">
+                        Private · Only text gets feedback · 5 clips max
+                    </p>
+                </div>
+            )}
+            {error && (
+                <p role="alert" className="px-3 py-1 text-sm text-red-600">
+                    {error}
+                </p>
+            )}
+            {stage === 'ready' && language && (
+                <p className="px-3 text-xs text-muted-foreground">
+                    Dictation · {language}
+                </p>
+            )}
+        </div>
     );
+}
+function drawSound(
+    stream: MediaStream,
+    ref: React.RefObject<HTMLCanvasElement | null>,
+) {
+    let context: AudioContext | undefined,
+        frame = 0;
+
+    try {
+        context = new AudioContext();
+        const analyser = context.createAnalyser();
+        analyser.fftSize = 512;
+        context.createMediaStreamSource(stream).connect(analyser);
+        const data = new Uint8Array(analyser.fftSize),
+            levels = Array<number>(60).fill(0);
+        let last = 0;
+        function tick(now: number) {
+            frame = requestAnimationFrame(tick);
+            const canvas = ref.current;
+
+            if (!canvas || now - last < 50) {
+                return;
+            }
+
+            last = now;
+            const ctx = canvas.getContext('2d');
+
+            if (!ctx) {
+                return;
+            }
+
+            analyser.getByteTimeDomainData(data);
+            levels.shift();
+            levels.push(Math.min(28, Math.max(...data) - 128));
+            ctx.clearRect(0, 0, 600, 60);
+            ctx.fillStyle = getComputedStyle(canvas).color;
+            levels.forEach((v, i) =>
+                ctx.fillRect(i * 10, 28 - v, 5, 4 + 2 * v),
+            );
+        }
+        frame = requestAnimationFrame(tick);
+    } catch {
+        void context?.close();
+
+        return () => {};
+    }
+
+    return () => {
+        cancelAnimationFrame(frame);
+        void context?.close();
+    };
 }
