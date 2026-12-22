@@ -37,6 +37,12 @@ class CandidateJourneyTest extends TestCase
         }
         $this->post(route('candidate.jobs.apply', $job))->assertSessionHasNoErrors();
         $this->assertDatabaseCount('applications', 1);
+        $this->get('/candidate/jobs?hide_applied=1')->assertInertia(fn ($p) => $p->has('jobs', 49)->where('matchCounts.all', 49));
+        $this->get('/candidate/jobs?match=strong')->assertInertia(fn ($p) => $p->where('matchCounts.all', 50)->where('jobs.0.ai_match.score', 100)->where('filters.match', 'strong'));
+        $this->get('/candidate/jobs?match=medium&search=git')->assertInertia(fn ($p) => $p->where('jobs.0.ai_match.score', 50));
+        $this->get('/candidate/jobs?search=ATLAS%20digital')->assertInertia(fn ($p) => $p->has('jobs', 9));
+        $this->get('/candidate/jobs?match=low')->assertInertia(fn ($p) => $p->where('jobs.0.ai_match.score', 0));
+        $this->get('/candidate/jobs?match=unknown')->assertInertia(fn ($p) => $p->has('jobs', 50)->where('filters.match', null));
         config(['services.ai_provider' => 'gemini', 'services.gemini.key' => null]);
         $this->postJson('/candidate/ai-coach/ask', ['message' => 'Which jobs match?'])->assertOk()->assertSee('Laravel Intern')->assertSee('100%');
         $this->postJson('/candidate/ai-coach/ask', ['message' => 'Interview practice'])->assertOk()->assertSee('Practice question');

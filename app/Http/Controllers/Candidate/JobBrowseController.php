@@ -32,16 +32,25 @@ class JobBrowseController extends Controller
         $workMode = $this->oneOf($request, 'work_mode', JobPosting::WORK_MODES);
         $experienceLevel = $this->oneOf($request, 'experience_level', JobPosting::EXPERIENCE_LEVELS);
 
+        /** @var User $user */
+        $user = Auth::user();
+        $profile = $user->candidateProfile;
+        $band = $this->oneOf($request, 'match', ['strong', 'medium', 'partial', 'low']);
+        $hideApplied = $request->boolean('hide_applied');
+
         $jobs = JobPosting::query()
             ->with('company')
             ->where('status', 'published')
             ->when($search !== '', function (Builder $query) use ($search): void {
                 /** @var Builder<JobPosting> $query */
                 $query->where(function (Builder $query) use ($search): void {
-                    $query->where('title', 'like', "%{$search}%")
-                        ->orWhere('location', 'like', "%{$search}%");
+                    $query->whereLike('title', "%{$search}%")
+                        ->orWhereLike('location', "%{$search}%")
+                        ->orWhereHas('company', fn (Builder $q) => $q->whereLike('name', "%{$search}%"))
+                        ->orWhereRaw('LOWER(CAST(skills AS TEXT)) LIKE ?', ['%'.mb_strtolower($search).'%']);
                 });
             })
+            ->when($hideApplied && $profile !== null, fn (Builder $q) => $q->whereDoesntHave('applications', fn (Builder $application) => $application->where('candidate_profile_id', $profile?->id)))
             ->when($companyId !== null, fn (Builder $query) => $query->where('company_id', $companyId))
             ->when($employmentType !== null, fn (Builder $query) => $query->where('employment_type', $employmentType))
             ->when($workMode !== null, fn (Builder $query) => $query->where('work_mode', $workMode))
@@ -56,11 +65,6 @@ class JobBrowseController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        /** @var User $user */
-        $user = Auth::user();
-
-        $profile = $user->candidateProfile;
-
         $resume = $profile?->resumes()->with('analysis')->whereHas('analysis', fn ($q) => $q->where('status', 'completed'))
             ->orderByDesc('is_default')->orderByDesc('created_at')->orderByDesc('id')
             ->first();
@@ -70,6 +74,23 @@ class JobBrowseController extends Controller
         foreach ($jobs as $job) {
             $job->setAttribute('ai_match', $aiMatches[$job->id] ?? null);
         }
+        $source = $resume ? 'CV' : (empty($profile->skills) ? null : 'Profile');
+        if (! $source) {
+            $band = null;
+        }
+        $counts = ['all' => $jobs->count(), 'strong' => 0, 'medium' => 0, 'partial' => 0, 'low' => 0];
+        $jobs = $jobs->filter(function (JobPosting $job) use (&$counts, $band, $aiMatches): bool {
+            $score = $aiMatches[$job->id]['score'] ?? null;
+            if ($score === null) {
+                return $band === null;
+            }
+            $group = match (true) {
+                $score >= 80 => 'strong',$score >= 50 => 'medium',$score >= 20 => 'partial',default => 'low'
+            };
+            $counts[$group]++;
+
+            return $band === null || $band === $group;
+        });
         $jobs = $jobs->sortByDesc(function ($job) {
             return $job->ai_match['score'] ?? -1;
         })->values();
@@ -83,13 +104,13 @@ class JobBrowseController extends Controller
                 ->all(),
             'companies' => $companies,
             'filters' => [
-                'search' => $search,
+                'search' => $search, 'match' => $band, 'hide_applied' => $hideApplied,
                 'company' => $companyId,
                 'employment_type' => $employmentType,
                 'work_mode' => $workMode,
                 'experience_level' => $experienceLevel,
             ],
-            'matchSource' => $resume ? 'CV' : (empty($profile->skills) ? null : 'Profile'),
+            'matchSource' => $source, 'matchCounts' => $counts,
         ]);
     }
 

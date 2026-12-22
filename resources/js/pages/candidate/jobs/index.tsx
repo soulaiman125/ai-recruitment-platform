@@ -31,7 +31,17 @@ type FilterCompany = {
     name: string;
 };
 
+const bands = [
+    { key: 'all', label: 'All matches', dot: 'bg-slate-400' },
+    { key: 'strong', label: '80–100%', dot: 'bg-green-600' },
+    { key: 'medium', label: '50–79%', dot: 'bg-yellow-500' },
+    { key: 'partial', label: '20–49%', dot: 'bg-orange-500' },
+    { key: 'low', label: '0–19%', dot: 'bg-red-600' },
+] as const;
+type Band = (typeof bands)[number]['key'];
 type JobFilters = {
+    match: Exclude<Band, 'all'> | null;
+    hide_applied: boolean;
     search: string;
     company: number | null;
     employment_type: EmploymentType | null;
@@ -41,6 +51,7 @@ type JobFilters = {
 
 type JobsBrowseProps = {
     matchSource: string | null;
+    matchCounts: Record<Band, number>;
     jobs: JobPostingWithCompany[];
     savedJobIds: number[];
     companies: FilterCompany[];
@@ -77,12 +88,21 @@ function queryFrom(filters: JobFilters): Record<string, string> {
         query.experience_level = filters.experience_level;
     }
 
+    if (filters.match) {
+        query.match = filters.match;
+    }
+
+    if (filters.hide_applied) {
+        query.hide_applied = '1';
+    }
+
     return query;
 }
 
 export default function JobsBrowse({
     jobs,
     matchSource,
+    matchCounts,
     savedJobIds,
     companies,
     filters,
@@ -93,6 +113,8 @@ export default function JobsBrowse({
     const savedIds = new Set(savedJobIds);
 
     const hasActiveFilters =
+        filters.match !== null ||
+        filters.hide_applied ||
         search !== '' ||
         filters.company !== null ||
         filters.employment_type !== null ||
@@ -121,7 +143,7 @@ export default function JobsBrowse({
 
     // Debounce the query so typing does not fire a request per keystroke.
     useEffect(() => {
-        if (search === filters.search) {
+        if (search.trim() === filters.search) {
             return;
         }
 
@@ -163,19 +185,72 @@ export default function JobsBrowse({
                     </div>
                 )}
                 <div className="flex flex-col gap-3">
-                    <div className="relative w-full md:max-w-sm">
-                        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div className="relative w-full md:max-w-sm">
+                            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
 
-                        <Input
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            placeholder="Search by title or location"
-                            aria-label="Search jobs"
-                            className="pl-9"
-                            data-test="job-search-input"
-                        />
+                            <Input
+                                value={search}
+                                onChange={(event) =>
+                                    setSearch(event.target.value)
+                                }
+                                placeholder="Title, skill, company or city"
+                                aria-label="Search jobs"
+                                className="pl-9"
+                                data-test="job-search-input"
+                            />
+                        </div>
+
+                        <label className="flex cursor-pointer items-center gap-2 text-sm md:ml-auto">
+                            <input
+                                type="checkbox"
+                                className="size-4 accent-violet-700"
+                                checked={filters.hide_applied}
+                                onChange={(e) =>
+                                    apply({ hide_applied: e.target.checked })
+                                }
+                            />
+                            Hide jobs I applied to
+                        </label>
                     </div>
-
+                    {matchSource && (
+                        <div
+                            role="group"
+                            aria-label="Skill match percentage"
+                            className="flex flex-wrap gap-2"
+                        >
+                            {bands.map(({ key, label, dot }) => (
+                                <button
+                                    key={key}
+                                    type="button"
+                                    data-test={'band-' + key}
+                                    aria-pressed={
+                                        (filters.match ?? ALL) === key
+                                    }
+                                    onClick={() =>
+                                        apply({
+                                            match:
+                                                key === 'all' ||
+                                                key === filters.match
+                                                    ? null
+                                                    : key,
+                                        })
+                                    }
+                                    className="inline-flex min-h-9 items-center gap-2 rounded-full border px-3 text-sm font-medium tabular-nums hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                                >
+                                    <span
+                                        className={
+                                            'size-2.5 rounded-full ' + dot
+                                        }
+                                    />
+                                    {label}
+                                    <span className="text-xs opacity-80">
+                                        {matchCounts[key]}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                    )}
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                         <Select
                             value={
@@ -341,7 +416,10 @@ export default function JobsBrowse({
                     />
                 ) : (
                     <motion.div
-                        variants={staggerContainer}
+                        variants={{
+                            ...staggerContainer,
+                            visible: { transition: { staggerChildren: 0.008 } },
+                        }}
                         initial="hidden"
                         animate="visible"
                         className="grid auto-rows-fr gap-4 md:grid-cols-2 xl:grid-cols-3"
