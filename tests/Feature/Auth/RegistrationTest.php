@@ -36,4 +36,23 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
     }
+
+    public function test_password_length_and_confirmation_without_composition_rules(): void
+    {
+        $this->get(route('register'))->assertInertia(fn ($page) => $page
+            ->where('passwordRules', fn ($rules) => trim($rules, '; ') === 'minlength: 8'));
+
+        $data = ['name' => 'Candidate', 'email' => 'candidate@example.test'];
+        foreach ([['abcdefg', 'abcdefg'], ['abcdefgh', 'abcdefgi']] as [$password, $confirmation]) {
+            $this->post(route('register.store'), $data + [
+                'password' => $password, 'password_confirmation' => $confirmation,
+            ])->assertSessionHasErrors('password');
+            $this->assertGuest();
+        }
+        $letters = 'qvhzjkrw';
+        $this->post(route('register.store'), $data + [
+            'password' => $letters, 'password_confirmation' => $letters,
+        ])->assertSessionHasNoErrors();
+        $this->assertAuthenticated();
+    }
 }
